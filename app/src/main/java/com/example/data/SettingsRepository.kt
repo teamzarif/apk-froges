@@ -20,7 +20,7 @@ data class AppSettings(
   val setupCompleted: Boolean = false,
   val setupVersion: Int = 0,
   val autoScrollConsole: Boolean = true,
-  val persistRuntimeLogs: Boolean = true,
+  val persistRuntimeLogs: Boolean = false,
   val commandHistory: List<String> = emptyList(),
   val lastError: String = "",
 )
@@ -47,7 +47,7 @@ class SettingsRepository(
         setupCompleted = prefs[Keys.SETUP_COMPLETED] ?: false,
         setupVersion = prefs[Keys.SETUP_VERSION] ?: 0,
         autoScrollConsole = prefs[Keys.AUTO_SCROLL] ?: true,
-        persistRuntimeLogs = prefs[Keys.PERSIST_LOGS] ?: true,
+        persistRuntimeLogs = prefs[Keys.PERSIST_LOGS] ?: false,
         commandHistory = decodeHistory(prefs[Keys.COMMAND_HISTORY]),
         lastError = prefs[Keys.LAST_ERROR] ?: "",
       )

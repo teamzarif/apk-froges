@@ -20,7 +20,7 @@ class BackendLogManager(private val logFileProvider: () -> File) {
   private val _logs = MutableStateFlow<List<ConsoleLogEntry>>(emptyList())
   val logs: StateFlow<List<ConsoleLogEntry>> = _logs.asStateFlow()
 
-  @Volatile var persistToFile: Boolean = true
+  @Volatile var persistToFile: Boolean = false
 
   private val fileLock = Any()
 
