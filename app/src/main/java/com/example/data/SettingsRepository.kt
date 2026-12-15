@@ -108,7 +108,7 @@ class SettingsRepository(
   }
 
   companion object {
-    const val CURRENT_SETUP_VERSION = 2
+    const val CURRENT_SETUP_VERSION = 3
     private const val MAX_HISTORY_SIZE = 40
   }
 }

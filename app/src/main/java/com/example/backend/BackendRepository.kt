@@ -41,7 +41,7 @@ class BackendRepository(private val context: Context) {
         )
       }
       for (name in assetFiles) {
-        if (name in preservedConfigFiles) {
+        if (name in preservedConfigFiles || name.endsWith(".py")) {
           skippedPreserved.add(name)
           continue
         }
@@ -57,6 +57,10 @@ class BackendRepository(private val context: Context) {
           copied.add(name)
         }
       }
+      // Remove any legacy plaintext Python files from app-private storage so source never lives on disk
+      backendDir.listFiles { f ->
+        f.isFile && (f.name.endsWith(".py") || f.name.endsWith(".pyc"))
+      }?.forEach { it.delete() }
       File(backendDir, "teams").mkdirs()
       File(backendDir, "logs").mkdirs()
       SyncResult(ok = true, copiedFiles = copied, error = "")

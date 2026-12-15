@@ -49,7 +49,7 @@ data class RuntimeInfo(
   val pythonVersion: String = "3.11 (Chaquopy)",
   val abi: String = "arm64-v8a",
   val workingDir: String = "",
-  val entryPoint: String = "cli.py",
+  val entryPoint: String = "main.py",
 )
 
 data class PromptState(

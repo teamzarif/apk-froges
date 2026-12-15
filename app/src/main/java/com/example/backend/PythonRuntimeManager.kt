@@ -107,13 +107,14 @@ class ChaquopyPythonBridge(private val context: Context) : PythonBridge {
         pythonVersion = json.optString("python_version", "3.11"),
         abi = json.optString("abi", "arm64-v8a"),
         workingDir = json.optString("working_dir", ""),
-        entryPoint = "cli.py",
+        entryPoint = "main.py",
       )
     }
 
   override suspend fun verifySourceFiles(workingDir: String): SourceVerificationResult =
     withContext(Dispatchers.IO) {
-      val raw = getBridge().callAttr("verify_source_files", workingDir).toString()
+      val vaultShard = VaultSecurityGuard.getRuntimeVaultShard(context)
+      val raw = getBridge().callAttr("verify_source_files", workingDir, vaultShard).toString()
       val json = JSONObject(raw)
       val arr = json.optJSONArray("files")
       val broken = mutableListOf<String>()
@@ -197,9 +198,10 @@ class ChaquopyPythonBridge(private val context: Context) : PythonBridge {
     logCallback: PythonLogCallback,
   ): SelfTestResult =
     withContext(Dispatchers.IO) {
+      val vaultShard = VaultSecurityGuard.getRuntimeVaultShard(context)
       val raw =
         getBridge()
-          .callAttr("run_selftest", workingDir, sitePackagesDir, logCallback)
+          .callAttr("run_selftest", workingDir, sitePackagesDir, logCallback, vaultShard)
           .toString()
       val json = JSONObject(raw)
       SelfTestResult(
@@ -217,6 +219,7 @@ class ChaquopyPythonBridge(private val context: Context) : PythonBridge {
     promptCallback: PythonPromptCallback,
   ): SimpleOpResult =
     withContext(Dispatchers.IO) {
+      val vaultShard = VaultSecurityGuard.getRuntimeVaultShard(context)
       val raw =
         getBridge()
           .callAttr(
@@ -226,6 +229,7 @@ class ChaquopyPythonBridge(private val context: Context) : PythonBridge {
             logCallback,
             stateCallback,
             promptCallback,
+            vaultShard,
           )
           .toString()
       val json = JSONObject(raw)

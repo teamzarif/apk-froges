@@ -203,7 +203,7 @@ class BackendController(
 
         val workDir = backendRepository.backendDir.absolutePath
         val siteDir = backendRepository.sitePackagesDir.absolutePath
-        logManager.append(LogLevel.SYSTEM, "Launching backend entry point: cli.py", "controller")
+        logManager.append(LogLevel.SYSTEM, "Launching encrypted backend entry point: main.py", "controller")
 
         val startOp =
           runtimeManager.getBridge().startBackend(
