@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050812" />
+  <title>Ariyan Glory Pro</title>
+  <style>
+    :root {
+      --bg: #050812;
+      --bg-secondary: #0B1220;
+      --card: #101827;
+      --glass: rgba(16, 24, 39, 0.90);
+      --terminal: rgba(7, 12, 23, 0.92);
+      --cyan: #18D9F5;
+      --green: #00F5A0;
+      --purple: #A855F7;
+      --red: #FF426D;
+      --yellow: #FFD43B;
+      --text: #EAF5FF;
+      --muted: #8795A8;
+      --border: rgba(24, 217, 245, 0.20);
+      --inset-top: env(safe-area-inset-top, 0px);
+      --inset-bottom: env(safe-area-inset-bottom, 0px);
+      --font-display: 'Orbitron', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --status-color: #8795A8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Animated Cyber Background */
+    .cyber-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: var(--bg);
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(2px);
+      will-change: transform;
+    }
+
+    .orb-cyan {
+      width: 144vw;
+      height: 144vw;
+      max-width: 720px;
+      max-height: 720px;
+      left: -34vw;
+      top: -22vh;
+      background: radial-gradient(circle, rgba(24, 217, 245, 0.16) 0%, rgba(24, 217, 245, 0.04) 45%, transparent 72%);
+      animation: driftCyan 18s linear infinite;
+    }
+
+    .orb-purple {
+      width: 156vw;
+      height: 156vw;
+      max-width: 780px;
+      max-height: 780px;
+      right: -38vw;
+      bottom: -24vh;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.17) 0%, rgba(168, 85, 247, 0.04) 45%, transparent 72%);
+      animation: driftPurple 18s linear infinite;
+    }
+
+    .hud-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(24, 217, 245, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24, 217, 245, 0.035) 1px, transparent 1px);
+      background-size: 38px 38px;
+    }
+
+    .scanline-sweep {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 76px;
+      background: linear-gradient(180deg, transparent 0%, rgba(24, 217, 245, 0.045) 50%, transparent 100%);
+      animation: scanSweep 7.5s linear infinite;
+    }
+
+    @keyframes driftCyan {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(8vw, 6vh); }
+      50% { transform: translate(-4vw, 10vh); }
+      75% { transform: translate(-8vw, 3vh); }
+      100% { transform: translate(0, 0); }
+    }
+
+    @keyframes driftPurple {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-8vw, -5vh); }
+      50% { transform: translate(4vw, -9vh); }
+      75% { transform: translate(8vw, -3vh); }
+      100% { transform: translate(0, 0); }
+    }
+
+    @keyframes scanSweep {
+      0% { transform: translateY(-80px); }
+      100% { transform: translateY(105vh); }
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes sonar {
+      0% { transform: scale(1); opacity: 0.65; }
+      100% { transform: scale(2.35); opacity: 0; }
+    }
+
+    @keyframes pulseOpacity {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes widgetRipple {
+      0% { transform: scale(1); opacity: 0.42; }
+      100% { transform: scale(1.36); opacity: 0; }
+    }
+
+    /* App Container */
+    .app-viewport {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+
+    .screen-stack {
+      position: relative;
+      width: 100%;
+      max-width: 840px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--inset-top) + 8px) 12px calc(var(--inset-bottom) + 8px) 12px;
+      gap: 9px;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      will-change: transform, opacity;
+    }
+
+    .screen-console.hidden {
+      transform: translateX(-16%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .screen-settings {
+      transform: translateX(24%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .screen-settings.active {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Cyber Header */
+    .cyber-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--card), var(--bg-secondary));
+      border: 1.2px solid rgba(24, 217, 245, 0.48);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(168, 85, 247, 0.16);
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-ring {
+      position: absolute;
+      inset: 0;
+      width: 48px;
+      height: 48px;
+      animation: spinSlow 4.2s linear infinite;
+    }
+
+    .avatar-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(24, 217, 245, 0.35);
+      background: #081020;
+    }
+
+    .brand-col {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: 0.9px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vip-badge {
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.45), rgba(24, 217, 245, 0.30));
+      border: 1px solid rgba(168, 85, 247, 0.85);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot-wrap {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .status-sonar {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-color);
+      display: none;
+    }
+
+    .status-sonar.animated {
+      display: block;
+      animation: sonar 1.3s linear infinite;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-color);
+    }
+
+    .status-dot.animated {
+      animation: pulseOpacity 0.9s ease-in-out infinite;
+    }
+
+    .status-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--status-color);
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .wakelock-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 36px;
+      min-width: 48px;
+      padding: 6px 9px;
+      border-radius: 12px;
+      background: rgba(11, 18, 32, 0.82);
+      border: 1px solid rgba(135, 149, 168, 0.35);
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.24s ease, background 0.24s ease, color 0.24s ease;
+    }
+
+    .wakelock-pill.active {
+      background: rgba(0, 245, 160, 0.16);
+      border-color: rgba(0, 245, 160, 0.85);
+      color: var(--green);
+    }
+
+    .wakelock-pill:active,
+    .icon-btn:active,
+    .quick-pill:active,
+    .action-btn:active,
+    .send-btn:active,
+    .settings-action-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn {
+      width: 48px;
+      height: 48px;
+      border: none;
+      background: transparent;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(24, 217, 245, 0.08);
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 0;
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(16, 24, 39, 0.85), rgba(11, 18, 32, 0.85));
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .telemetry-badges {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 0.85fr;
+      gap: 6px;
+      padding: 0 10px;
+    }
+
+    .telemetry-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 7px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-uptime {
+      background: rgba(135, 149, 168, 0.09);
+      border: 0.8px solid rgba(135, 149, 168, 0.35);
+      color: var(--muted);
+    }
+    .badge-uptime.online {
+      background: rgba(0, 245, 160, 0.09);
+      border-color: rgba(0, 245, 160, 0.35);
+      color: var(--text);
+    }
+
+    .badge-logs {
+      background: rgba(24, 217, 245, 0.09);
+      border: 0.8px solid rgba(24, 217, 245, 0.35);
+    }
+
+    .badge-ram {
+      background: rgba(168, 85, 247, 0.09);
+      border: 0.8px solid rgba(168, 85, 247, 0.35);
+    }
+
+    .quick-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 10px;
+      scrollbar-width: none;
+    }
+    .quick-row::-webkit-scrollbar { display: none; }
+
+    .quick-pill {
+      flex-shrink: 0;
+      min-height: 32px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-family: var(--font-display);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: rgba(16, 24, 39, 0.55);
+      border: 1px solid rgba(135, 149, 168, 0.20);
+      color: rgba(135, 149, 168, 0.42);
+      cursor: default;
+      transition: transform 0.14s ease, border-color 0.24s ease, background 0.24s ease, color 0.24s ease;
+    }
+
+    .quick-pill.enabled {
+      cursor: pointer;
+      background: color-mix(in srgb, var(--pill-accent) 14%, transparent);
+      border-color: color-mix(in srgb, var(--pill-accent) 70%, transparent);
+      color: var(--pill-accent);
+    }
+
+    /* Install Progress & Error Banners */
+    .banner-card {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(16, 24, 39, 0.92);
+      border: 1px solid rgba(168, 85, 247, 0.65);
+      flex-shrink: 0;
+    }
+
+    .banner-card.visible { display: flex; }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 4px;
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 4px;
+      transition: width 0.24s ease;
+    }
+
+    .error-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(255, 66, 109, 0.14);
+      border: 1px solid rgba(255, 66, 109, 0.70);
+      flex-shrink: 0;
+    }
+
+    .error-banner.visible { display: flex; }
+
+    .error-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--red);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      flex: 1;
+    }
+
+    .text-btn {
+      border: none;
+      background: transparent;
+      color: var(--cyan);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Live Console Panel */
+    .console-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: var(--terminal);
+      border: 1.2px solid rgba(24, 217, 245, 0.45);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .console-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 4px 14px;
+      background: rgba(16, 24, 39, 0.88);
+      border-bottom: 1px solid rgba(24, 217, 245, 0.22);
+      flex-shrink: 0;
+    }
+
+    .console-title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .console-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .console-status-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--status-color);
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--status-color) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--status-color) 45%, transparent);
+      white-space: nowrap;
+    }
+
+    .console-actions {
+      display: flex;
+      align-items: center;
+    }
+
+    .console-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .watermark-layer {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      opacity: 0.065;
+    }
+
+    .watermark-reticle {
+      width: 200px;
+      height: 200px;
+      animation: spinSlow 24s linear infinite;
+    }
+
+    .watermark-text {
+      position: absolute;
+      font-family: var(--font-display);
+      font-size: 44px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      color: var(--cyan);
+    }
+
+    .console-scroll {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      overflow-y: auto;
+      padding: 10px 12px 84px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      scroll-behavior: smooth;
+    }
+
+    .console-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .log-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-bar {
+      width: 2.5px;
+      height: 12px;
+      margin-top: 3px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      opacity: 0.72;
+    }
+
+    .log-content {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 17px;
+      word-break: break-word;
+      white-space: pre-wrap;
+      flex: 1;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-ts {
+      color: rgba(135, 149, 168, 0.72);
+      font-size: 11px;
+    }
+
+    .log-INFO .log-bar { background: var(--cyan); }
+    .log-INFO .log-msg { color: var(--cyan); }
+
+    .log-SUCCESS .log-bar { background: var(--green); }
+    .log-SUCCESS .log-msg { color: var(--green); font-weight: 600; }
+
+    .log-WARNING .log-bar { background: var(--yellow); }
+    .log-WARNING .log-msg { color: var(--yellow); }
+
+    .log-ERROR .log-bar { background: var(--red); }
+    .log-ERROR .log-msg { color: var(--red); font-weight: 600; }
+
+    .log-SYSTEM .log-bar { background: var(--purple); }
+    .log-SYSTEM .log-msg { color: var(--purple); }
+
+    /* Jump to latest pill */
+    .jump-latest {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 16px;
+      background: rgba(16, 24, 39, 0.94);
+      border: 1px solid rgba(24, 217, 245, 0.70);
+      color: var(--cyan);
+      font-family: var(--font-display);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .jump-latest.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Floating A9X Widget */
+    .a9x-widget-wrap {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 5;
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+    }
+
+    .a9x-ripple {
+      position: absolute;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: var(--status-color);
+      display: none;
+      pointer-events: none;
+    }
+
+    .a9x-ripple.active {
+      display: block;
+      animation: widgetRipple 1.7s linear infinite;
+    }
+
+    .a9x-btn {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(16, 24, 39, 0.95);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 16px color-mix(in srgb, var(--status-color) 35%, transparent);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease;
+    }
+
+    .a9x-btn:active {
+      transform: scale(0.88);
+    }
+
+    .a9x-orbit-svg {
+      position: absolute;
+      inset: 3px;
+      width: 56px;
+      height: 56px;
+    }
+
+    .a9x-orbit-outer {
+      transform-origin: 28px 28px;
+    }
+
+    .a9x-orbit-inner {
+      transform-origin: 28px 28px;
+    }
+
+    .a9x-btn.running .a9x-orbit-outer {
+      animation: spinSlow 2.4s linear infinite;
+    }
+
+    .a9x-btn.running .a9x-orbit-inner {
+      animation: spinReverse 1.7s linear infinite;
+    }
+
+    .a9x-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      z-index: 1;
+    }
+
+    .a9x-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--text);
+    }
+
+    .a9x-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--status-color);
+    }
+
+    /* Lifecycle Controls Row */
+    .lifecycle-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      min-height: 50px;
+      padding: 12px 8px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      background: rgba(16, 24, 39, 0.50);
+      border: 1.2px solid rgba(135, 149, 168, 0.25);
+      color: rgba(135, 149, 168, 0.45);
+      cursor: default;
+      transition: transform 0.14s ease, border-color 0.22s ease, background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .action-btn.enabled {
+      cursor: pointer;
+      background: color-mix(in srgb, var(--btn-accent) 15%, transparent);
+      border-color: color-mix(in srgb, var(--btn-accent) 85%, transparent);
+      color: var(--btn-accent);
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--btn-accent) 22%, transparent);
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--btn-accent) 25%, transparent);
+      border-top-color: var(--btn-accent);
+      animation: spinSlow 0.8s linear infinite;
+    }
+
+    /* Command Input Bar */
+    .cmd-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .prompt-chip {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      margin-left: 8px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(0, 245, 160, 0.12);
+      border: 0.8px solid rgba(0, 245, 160, 0.45);
+      max-width: calc(100% - 16px);
+    }
+
+    .prompt-chip.visible {
+      display: inline-flex;
+    }
+
+    .prompt-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulseOpacity 0.75s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .prompt-chip-tag {
+      font-family: var(--font-display);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .prompt-chip-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cmd-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px 6px 14px;
+      border-radius: 22px;
+      background: var(--glass);
+      border: 1.2px solid rgba(135, 149, 168, 0.25);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .cmd-bar.enabled {
+      border-color: rgba(24, 217, 245, 0.80);
+      box-shadow: 0 6px 18px rgba(24, 217, 245, 0.15);
+    }
+
+    .cmd-bar.prompting {
+      border-color: rgba(0, 245, 160, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 245, 160, 0.20);
+    }
+
+    .history-col {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .history-col.visible {
+      display: flex;
+    }
+
+    .hist-btn {
+      width: 28px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .cmd-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 36px;
+      max-height: 96px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 18px;
+      resize: none;
+      padding: 8px 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .cmd-input::placeholder {
+      color: rgba(135, 149, 168, 0.70);
+    }
+
+    .send-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      display: grid;
+      place-items: center;
+      background: var(--card);
+      color: rgba(135, 149, 168, 0.40);
+      cursor: default;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.22s ease, color 0.22s ease;
+    }
+
+    .send-btn.enabled {
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      color: var(--bg);
+    }
+
+    /* Settings Screen */
+    .settings-topbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 18px;
+      background: linear-gradient(90deg, var(--card), var(--bg-secondary));
+      border: 1.2px solid rgba(24, 217, 245, 0.50);
+      flex-shrink: 0;
+    }
+
+    .settings-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text);
+    }
+
+    .settings-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 24px;
+    }
+
+    .settings-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--glass);
+      border: 1px solid color-mix(in srgb, var(--card-accent) 40%, transparent);
+    }
+
+    .settings-card-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--card-accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-copy {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .toggle-sub {
+      font-size: 12.5px;
+      line-height: 17px;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(135, 149, 168, 0.45);
+      background: var(--bg-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease;
+      padding: 0;
+    }
+
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    .switch.checked {
+      background: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .switch.checked::after {
+      transform: translateX(20px);
+      background: var(--bg);
+    }
+
+    .info-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .info-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .info-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .divider {
+      height: 1px;
+      width: 100%;
+      background: rgba(24, 217, 245, 0.14);
+    }
+
+    .dep-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .dep-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .dep-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .dep-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .settings-action-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      background: color-mix(in srgb, var(--act-accent) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--act-accent) 70%, transparent);
+      color: var(--act-accent);
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+
+    .settings-action-btn:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+
+    /* Modal Dialogs & Snackbar Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 5, 12, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid rgba(24, 217, 245, 0.38);
+      padding: 20px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.6px;
+    }
+
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--text);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(var(--inset-top) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 50;
+      max-width: calc(100vw - 24px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(16, 24, 39, 0.96);
+      border: 1px solid rgba(24, 217, 245, 0.55);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s ease;
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Cyber HUD Background -->
+  <div class="cyber-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-purple"></div>
+    <div class="hud-grid"></div>
+    <div class="scanline-sweep"></div>
+  </div>
+
+  <div class="app-viewport">
+    <div class="screen-stack">
+
+      <!-- SCREEN 1: CONSOLE -->
+      <main id="screen-console" class="screen screen-console">
+        <!-- Cyber Header -->
+        <header class="cyber-header">
+          <div class="header-left">
+            <div class="avatar-wrap">
+              <svg class="avatar-ring" viewBox="0 0 48 48">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#18D9F5" />
+                    <stop offset="50%" stop-color="#A855F7" />
+                    <stop offset="100%" stop-color="#00F5A0" />
+                  </linearGradient>
+                </defs>
+                <circle cx="24" cy="24" r="22" fill="none" stroke="url(#ringGrad)" stroke-width="2" stroke-linecap="round" stroke-dasharray="112 36" />
+              </svg>
+              <img
+                class="avatar-img"
+                alt="Ariyan Glory Pro"
+                src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEBLAEsAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCABYAFgDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAAUBBAYHAwII/8QAPhAAAQMDAwEECAEICwAAAAAAAQIDBAAFEQYSITETFEGBByIyUWFicaGRFRYjM0JScrEkJTRTg5OyweLw8f/EABoBAAMBAQEBAAAAAAAAAAAAAAAEBQMCAQb/xAAxEQABBAADBgQFBAMAAAAAAAABAAIDEQQhMRJBUXGB8AUTYaEUIpHB4TJisdFCUvH/2gAMAwEAAhEDEQA/APzFRRUUws1NFRX0lClnCQSaEKKKdRNH3eU0HjG7BpXRb6g0D9NxGfKrn5hTdme+QP8AO/3ximG4WUiw0rwmtVmaKdStH3eK2p4Ru3aT1WwoOgfXaTjzpMpCkHCgQazfE9mThS9UUVFTWaEUUUUIRUVNShJWoJHU0BCt2m0ybxLTHjJBJyVKJwlCR1UT4AeJrpdvsNj0db27hdHyyHBuaUEAyZHxaQrhtHzq5PhjpVnRtgYsltD0hhLrhW2jslHAkylctsn5E8KV8foKr3/TyU3x13UAuN+uzn6QxoiS0wkeH6UjlI6eqAPjVqKAwtBAt59vz3zjYvHEzfCxXtb6zPIbh6k6aBUB6RrjMmd30vYmGHVnCXOy7zJX8StQJz9BTSRN9KEaIJTl3w4V7O6B9rtArGcFHvx4dfhXzFmwNhtcQTrc+5y9b7EQ+JPgB2mSpBGPWBKh4jnIr1u9ps8Npy2lDiISJXaqaVIytK+6bikr/e3cdOvhXcTHvdT3H60ksNh45cYMPLEBre0LPVxvjuvneSStek2exK7HUtljSlpOC52XdpKPiFowc/UUzn2GxaytztwtTynezTudJQBKj/FxKeHUfOn1h456UoDsWS2iI4ZM1e3exEuygyloY/vM5VkH1QCkePur1sdqehXtp20Jn2W5t+ulmQkrZI8f0gHsnp6wI+Ndtjecr2mnd+dPe1bPhJjG34e6v2/4n04DmKP8LC3a0yLPKVHkJAIwUqScpWk9FA+IPgao12HVtkjaitAlxGUtLK3EBlPPd5SeVtD5F8qT8fqa5ApJQopPhUrF4fynZaFaYacTM2gK3EHUEag8vyvmipopRbop1o+IiXfY/ap3NNZeWPeEAqI88Y86S1pNCbfyhKz17q7j8OftmmMI0OmaDxQtvfrmuDqXSVqUvHZOsy5HzOuuBRJ8sfjVqzzDIdFhuLIlxJFylsKQtSgUFI3J2qByOc8dDk8VkvSg+5H1yX0HBQ3HW2fo2kitTdrhGh3FN0bbKZMKVGubyGuGpiHQMupB5QfWAIyU854xVVsp82Qd1/wL5gNJZ8oJdIx1Eag3d+/YWbiXXVOqWp0LTUJuDEitF16Pb09mSjp6ys71n4En6VUjpt8nSzVs7x/WbkoLDSiQe1KtgHTGzbznOc16aRhaijekAsWBtxma2+obc5CE553Hptx18PtTL0vsWmTqQKsDRclpT/TlRk5ZL3js++fj50uxzmMc8izpn9k1BivhMWcIGCnNu97T+7nuPT1THXd8uWnrnDgzGYV0ti4zaER5LZUEqbSG17TwtHroVyCAevNfepZIjodskBlMWJGuEVlCEqUpSlKSVK3KJyeccdBgcUg04yxfXEx76Jsq7POBqP2qllZTjCQgk7Rg9d3GOlPI+ybcG5TiZClzFvXIPSVILaC0FBTuxGCcbSACQDTcBr5y7I/ULXAYaLw8xvkkGTTdE5ncdkamgfUrz0fclzb3qi0Bf69Tspj5XWllSSPLP4VhNYRG4t9kFlO1p7DyB7gsBWPvjyp56LHVu64Q6ok7kPqWf8NWaXa82/lGLjr3VrP4HH2xSczvMw5cf9kxCaxcwGh2XdTYP8BZqiooqWqCmnOkJjcO+xy8ra06SysnwSsFJP3z5UmoSopUCOoruJ5Y8OG5C6B6TYLkiJarxg7w13OR8rrZI5+o/kau2Rce9WCDPkyGmmYcdy13BSzyGjyyoDqTkkD+AV7aeusPUtjfhXFeGnkpRJVjJZdHDcgD3H2Vf8qx0qNdtB3lxh1CdpGFJUNzUho/ZST/ANwRVdzmxyifVru++qmYZjY52xPNbJLm+oN5dLojktTdpF2tq5srT0p9l9yKlmW2CCuQwAAH0Ee0kgDJTynzNeelrjqjSGlX7za7hHbalLC3GlshZVhRQDuIwDk+znOOas6clRLnaZ7duVJV3VtMxiOkbpEJYdSHOyV1UkoKjj4cjjJutONR7ELqLhbiym4F0LVHz63Y4/U9O0zzj2c89KYLGyOMjTnz9/796XeMZBiXSs8tpdYBBqnZWD2Fbt10utzlxbtq15XfFRnG4TLSENuR2VghUlfACUgE7c8k9OOq/Vj0W0WWbPhSmX4smK1abaptXJZT6zyiOqSSMEH9/wAaV3q5R2YzLl1flq7ylUp5hfD81XaKCO1V+ykJAPnwPGs7FjXbXd5bYabTtAwlCRtajtD/AEpHv/mTWE5DG7Grj333ar/A4MMwSyPojUD9IF3QG7nvs5Zp96MILkaNdLztyoNdzj/M64ccfQZ/EVmNXS25d9kdirc01hlB96UAJB+2fOt1qC6Q9NWRmFbl5aYSpEVeMKfdPDj5HuHRPx/hrlqlFSiT40riaiibDv1KcwTHHameKLzdcAMh9z1UUUUVOTyKipqKEK5arrJtEtMmMvaocEEZCgeoI8QR1FdHteoLRqa3pt02Oh9sezFW5tdYJ6lhw9R8ivvXLKlKig5SSDTUGKdGNk5t4LGfDsmbsvH2IPEHcV0RWg1wp6ZGnb82zIbVuS1KUYshs+fB+oNP5CdYybWIqrHaRL7btjPDjQJVt27ynds3Y/ax9+a5pD1dd4bQZEousjo28kOJHkoHFWvz3l4/sNtz7+6p/wDKbjngbm0lqnO8Pl8xsgkst0JbZHUFt/RP2fR/28xT9+vjTj6zuUzEJlPrPlwPqTTC56gtOmbeu3QmEMNHG6K25udfI6F9wdB8iftWGl6uu8xpTJlFpo9W2UhtJ+oSBnzpOpRUckk1wcXHHZiGfEpluDLnB87i8jjkB0/slW7rdZN3lKkyV7lHgADASB0AHQADoKp0UVPc4uNnVPKaKiiuUKaKKKEIooooQiiiihCKKKKEIooooQiiiivUL//Z"
+              />
+            </div>
+            <div class="brand-col">
+              <div class="brand-row">
+                <span class="brand-title">ARIYAN GLORY PRO</span>
+                <span class="vip-badge">VIP</span>
+              </div>
+              <div class="status-row">
+                <div class="status-dot-wrap">
+                  <span id="header-sonar" class="status-sonar"></span>
+                  <span id="header-dot" class="status-dot"></span>
+                </div>
+                <span id="header-status-text" class="status-label" data-testid="header_status_text">STATUS: IDLE</span>
+              </div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="wakelock-toggle-btn" class="wakelock-pill" type="button" data-testid="wakelock_toggle_button" aria-label="Toggle CPU WakeLock">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span id="wakelock-pill-text">WAKE OFF</span>
+            </button>
+            <button id="settings-open-btn" class="icon-btn" type="button" data-testid="settings_button" aria-label="System Settings">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Telemetry Strip & Quick Commands -->
+        <section class="telemetry-strip">
+          <div class="telemetry-badges">
+            <div id="badge-uptime" class="telemetry-badge badge-uptime">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M9 2h6"></path></svg>
+              <span id="uptime-text">STANDBY</span>
+            </div>
+            <div class="telemetry-badge badge-logs">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#18D9F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+              <span id="logs-teams-text">0 LOGS • 0 TEAMS</span>
+            </div>
+            <div class="telemetry-badge badge-ram">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
+              <span id="ram-text">0MB</span>
+            </div>
+          </div>
+          <div id="quick-commands-row" class="quick-row" data-testid="quick_commands_row"></div>
+        </section>
+
+        <!-- Install Progress Card -->
+        <section id="install-progress-card" class="banner-card" data-testid="install_progress_card">
+          <div class="progress-head">
+            <span id="install-stage" style="color: var(--cyan); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">SETUP</span>
+            <span id="install-percent" style="color: var(--green); flex-shrink: 0;">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="install-bar" class="progress-fill"></div>
+          </div>
+          <div id="install-detail" style="font-family: var(--font-mono); font-size: 11px; color: var(--muted);"></div>
+        </section>
+
+        <!-- Error Banner -->
+        <section id="error-banner" class="error-banner" data-testid="error_banner">
+          <span id="error-banner-text" class="error-text"></span>
+          <button id="error-repair-btn" class="text-btn" type="button">REPAIR</button>
+        </section>
+
+        <!-- Live Console Panel -->
+        <section id="console-panel" class="console-panel">
+          <div class="console-titlebar">
+            <div class="console-title-left">
+              <div class="dots" aria-hidden="true">
+                <span class="dot" style="background: var(--red);"></span>
+                <span class="dot" style="background: var(--yellow);"></span>
+                <span class="dot" style="background: var(--green);"></span>
+              </div>
+              <span class="console-title">LIVE CONSOLE</span>
+              <span id="console-status-chip" class="console-status-chip">IDLE</span>
+            </div>
+            <div class="console-actions">
+              <button id="copy-logs-btn" class="icon-btn" type="button" data-testid="copy_logs_button" aria-label="Copy Logs">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#18D9F5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+              <button id="clear-logs-btn" class="icon-btn" type="button" data-testid="clear_logs_button" aria-label="Clear Logs">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="console-body">
+            <!-- A9X Reticle Watermark -->
+            <div class="watermark-layer" aria-hidden="true">
+              <svg class="watermark-reticle" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="90" fill="none" stroke="#18D9F5" stroke-width="2.5" />
+                <circle cx="100" cy="100" r="94" fill="none" stroke="#A855F7" stroke-width="2" stroke-linecap="round" stroke-dasharray="220 380" />
+                <circle cx="100" cy="100" r="94" fill="none" stroke="#00F5A0" stroke-width="2" stroke-linecap="round" stroke-dasharray="190 420" stroke-dashoffset="-280" />
+              </svg>
+              <span class="watermark-text">A9X</span>
+            </div>
+
+            <div id="console-empty" class="console-empty">Awaiting Python backend output...</div>
+            <div id="console-scroll" class="console-scroll" data-testid="console_log_list"></div>
+
+            <button id="jump-latest-btn" class="jump-latest" type="button" data-testid="jump_to_latest_button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+              <span>LATEST</span>
+            </button>
+
+            <!-- Floating A9X Runtime Widget -->
+            <div class="a9x-widget-wrap">
+              <span id="a9x-ripple" class="a9x-ripple"></span>
+              <button id="a9x-widget-btn" class="a9x-btn" type="button" data-testid="a9x_floating_widget" aria-label="A9X Runtime Widget">
+                <svg class="a9x-orbit-svg" viewBox="0 0 56 56">
+                  <circle cx="28" cy="28" r="25" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="2.6" />
+                  <g class="a9x-orbit-outer">
+                    <circle cx="28" cy="28" r="25" fill="none" stroke="var(--status-color)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="48 110" />
+                    <circle cx="28" cy="28" r="25" fill="none" stroke="#A855F7" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="48 110" stroke-dashoffset="78" />
+                  </g>
+                  <g class="a9x-orbit-inner">
+                    <circle cx="28" cy="28" r="20" fill="none" stroke="#18D9F5" stroke-opacity="0.85" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="76 50" />
+                  </g>
+                </svg>
+                <span class="a9x-center">
+                  <span class="a9x-label">A9X</span>
+                  <span class="a9x-dot"></span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lifecycle Controls Row -->
+        <section class="lifecycle-row">
+          <button id="start-btn" class="action-btn enabled" type="button" style="--btn-accent: var(--green);" data-testid="start_button">
+            <span id="start-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            </span>
+            <span>START</span>
+          </button>
+          <button id="stop-btn" class="action-btn" type="button" style="--btn-accent: var(--red);" data-testid="stop_button">
+            <span id="stop-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg>
+            </span>
+            <span>STOP</span>
+          </button>
+          <button id="restart-btn" class="action-btn" type="button" style="--btn-accent: var(--cyan);" data-testid="restart_button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            <span>RESTART</span>
+          </button>
+        </section>
+
+        <!-- Command Input Bar -->
+        <section class="cmd-wrapper">
+          <div id="prompt-chip" class="prompt-chip">
+            <span class="prompt-chip-dot"></span>
+            <span class="prompt-chip-tag">INPUT REQUIRED</span>
+            <span id="prompt-chip-text" class="prompt-chip-text"></span>
+          </div>
+          <div id="cmd-bar" class="cmd-bar">
+            <div id="history-col" class="history-col">
+              <button id="hist-prev-btn" class="hist-btn" type="button" aria-label="Previous Command">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              </button>
+              <button id="hist-next-btn" class="hist-btn" type="button" aria-label="Next Command">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+            </div>
+            <textarea
+              id="cmd-input"
+              class="cmd-input"
+              rows="1"
+              placeholder="Start backend to send commands..."
+              disabled
+              data-testid="command_input"
+            ></textarea>
+            <button id="send-btn" class="send-btn" type="button" disabled data-testid="send_button" aria-label="Send Command">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- SCREEN 2: SYSTEM SETTINGS -->
+      <aside id="screen-settings" class="screen screen-settings" aria-hidden="true">
+        <header class="settings-topbar">
+          <button id="settings-back-btn" class="icon-btn" type="button" data-testid="settings_back_button" aria-label="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          </button>
+          <span class="settings-title">SYSTEM SETTINGS</span>
+        </header>
+
+        <div class="settings-scroll">
+          <!-- Power & WakeLock -->
+          <div class="settings-card" style="--card-accent: var(--green);">
+            <div class="settings-card-title">POWER &amp; WAKELOCK CONTROL</div>
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">CPU Partial WakeLock</span>
+                <span class="toggle-sub">Keep Python engine active with screen off (also toggleable via notification bar)</span>
+              </div>
+              <button id="settings-wakelock-switch" class="switch" type="button" role="switch" aria-checked="false" data-testid="settings_wakelock_switch"></button>
+            </div>
+          </div>
+
+          <!-- Runtime & Environment -->
+          <div class="settings-card" style="--card-accent: var(--cyan);">
+            <div class="settings-card-title">RUNTIME &amp; ENVIRONMENT</div>
+            <div class="info-row"><span class="info-label">Entry Point</span><span id="info-entry" class="info-val">main.py</span></div>
+            <div class="info-row"><span class="info-label">Python Runtime</span><span id="info-python" class="info-val">Python 3.11 (Chaquopy)</span></div>
+            <div class="info-row"><span class="info-label">Target ABI</span><span id="info-abi" class="info-val">arm64-v8a</span></div>
+            <div class="info-row"><span class="info-label">Installation Status</span><span id="info-setup" class="info-val" style="color: var(--yellow);">Setup Required</span></div>
+            <div class="info-row"><span class="info-label">Backend State</span><span id="info-state" class="info-val">IDLE</span></div>
+            <div class="info-row"><span class="info-label">Working Directory</span><span id="info-workdir" class="info-val">App-private files/backend</span></div>
+            <div class="info-row"><span class="info-label">Saved Teams</span><span id="info-teams" class="info-val">0 team file(s)</span></div>
+            <div class="info-row"><span class="info-label">Free Storage / RAM</span><span id="info-mem" class="info-val">0 MB / 0 MB</span></div>
+          </div>
+
+          <!-- Dependency Status -->
+          <div class="settings-card" style="--card-accent: var(--purple);">
+            <div class="settings-card-title">DEPENDENCY STATUS</div>
+            <div id="dependencies-list">
+              <div class="toggle-sub">Press Repair / Verify below or Start on Console to inspect packages.</div>
+            </div>
+          </div>
+
+          <!-- Console & Storage Preferences -->
+          <div class="settings-card" style="--card-accent: var(--green);">
+            <div class="settings-card-title">CONSOLE &amp; STORAGE PREFERENCES</div>
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">Auto-scroll Live Console</span>
+                <span class="toggle-sub">Keep terminal locked to latest Python output</span>
+              </div>
+              <button id="settings-autoscroll-switch" class="switch checked" type="button" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="divider"></div>
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <span class="toggle-title">Persist Runtime Logs</span>
+                <span class="toggle-sub">Save sanitized logs in app-private storage</span>
+              </div>
+              <button id="settings-persist-switch" class="switch checked" type="button" role="switch" aria-checked="true"></button>
+            </div>
+          </div>
+
+          <!-- Maintenance & Recovery -->
+          <div class="settings-card" style="--card-accent: var(--cyan);">
+            <div class="settings-card-title">MAINTENANCE &amp; RECOVERY</div>
+            <button id="repair-btn" class="settings-action-btn" type="button" style="--act-accent: var(--cyan);" data-testid="repair_dependencies_button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+              <span>Repair Dependencies &amp; Verify Self-Test</span>
+            </button>
+            <button id="settings-clear-logs-btn" class="settings-action-btn" type="button" style="--act-accent: var(--purple);" data-testid="settings_clear_logs_button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+              <span>Clear Console Logs</span>
+            </button>
+            <button id="export-diag-btn" class="settings-action-btn" type="button" style="--act-accent: var(--green);" data-testid="export_diagnostics_button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Export Diagnostic Logs (.txt)</span>
+            </button>
+            <button id="backup-zip-btn" class="settings-action-btn" type="button" style="--act-accent: var(--cyan);" data-testid="backup_data_button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+              <span>Backup Backend Data (.zip)</span>
+            </button>
+            <button id="reset-config-btn" class="settings-action-btn" type="button" style="--act-accent: var(--red);" data-testid="reset_config_button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+              <span>Reset App Configuration</span>
+            </button>
+          </div>
+
+          <!-- About Application -->
+          <div class="settings-card" style="--card-accent: var(--purple);">
+            <div class="settings-card-title">ABOUT APPLICATION</div>
+            <div style="font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--text);">ARIYAN GLORY PRO v1.0</div>
+            <div class="toggle-sub">Native Android controller embedding Python 3.11 via Chaquopy with interactive CLI bridging, Foreground Service WakeLock execution, and app-private team/settings persistence.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- A9X Telemetry Modal -->
+  <div id="telemetry-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-title">A9X RUNTIME TELEMETRY</div>
+      <div class="modal-body">
+        <div id="tm-status">Status: IDLE</div>
+        <div id="tm-wakelock" style="color: var(--muted);">CPU WakeLock: OFF</div>
+        <div id="tm-entry">Entry Point: main.py</div>
+        <div id="tm-python">Python: 3.11 (Chaquopy) (arm64-v8a)</div>
+        <div id="tm-teams">Saved Teams: 0</div>
+        <div id="tm-storage">Free Storage: 0 MB</div>
+        <div id="tm-ram">Available RAM: 0 MB</div>
+        <div id="tm-scroll" style="color: var(--muted); margin-top: 2px;">Console Auto-Scroll: ON</div>
+      </div>
+      <div class="modal-actions">
+        <button id="tm-toggle-scroll" class="text-btn" style="color: var(--purple);" type="button">PAUSE SCROLL</button>
+        <button id="tm-close" class="text-btn" type="button">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="border-color: rgba(255, 66, 109, 0.55);">
+      <div class="modal-title" style="color: var(--red);">Reset App Configuration?</div>
+      <div class="modal-body" style="font-family: var(--font-sans); font-size: 13px;">
+        This clears cached setup flags, UI preferences, and command history. Your saved backend teams and accounts in app-private storage will NOT be deleted.
+      </div>
+      <div class="modal-actions">
+        <button id="reset-cancel-btn" class="text-btn" type="button">CANCEL</button>
+        <button id="reset-confirm-btn" class="text-btn" style="color: var(--red);" type="button">RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snackbar Toast -->
+  <div id="toast-banner" class="toast-banner" role="status"></div>
+
+  <script>
+    (function () {
+      const QUICK_COMMANDS = [
+        { code: '1', label: '1 • SQUAD', accent: '#18D9F5' },
+        { code: '2', label: '2 • ADD ACC', accent: '#A855F7' },
+        { code: '3', label: '3 • STATUS', accent: '#00F5A0' },
+        { code: '4', label: '4 • PAUSE', accent: '#FFD43B' },
+        { code: '5', label: '5 • RESUME', accent: '#18D9F5' },
+        { code: '6', label: '6 • STOP BOTS', accent: '#FF426D' },
+        { code: '0', label: '0 • EXIT', accent: '#8795A8' },
+      ];
+
+      const STATUS_COLORS = {
+        IDLE: '#8795A8',
+        INSTALLING: '#A855F7',
+        READY: '#18D9F5',
+        STARTING: '#FFD43B',
+        RUNNING: '#00F5A0',
+        STOPPING: '#FFD43B',
+        STOPPED: '#8795A8',
+        ERROR: '#FF426D',
+      };
+
+      const hasNative = typeof window.AndroidNative !== 'undefined' && window.AndroidNative !== null;
+
+      let state = {
+        status: 'IDLE',
+        logs: [],
+        installProgress: { active: false, currentPackage: '', stage: '', detail: '', percent: 0 },
+        dependencies: [],
+        runtimeInfo: { pythonVersion: '3.11 (Chaquopy)', abi: 'arm64-v8a', workingDir: '', entryPoint: 'main.py' },
+        promptState: { awaitingInput: false, promptText: '' },
+        dataSummary: { savedTeamsCount: 0, freeStorageMb: 0, availableRamMb: 0 },
+        lastError: '',
+        isWakeLockHeld: false,
+        startedAtMs: null,
+        settings: { setupCompleted: false, autoScrollConsole: true, persistRuntimeLogs: true, hasHistory: false },
+        commandInput: ''
+      };
+
+      let currentScreen = 'console';
+      let telemetryOpen = false;
+      let resetOpen = false;
+      let toastTimer = null;
+      let renderedLogCount = 0;
+      let lastRenderedLogId = null;
+      let expectingCmdSync = false;
+
+      const el = (id) => document.getElementById(id);
+
+      const quickRow = el('quick-commands-row');
+      QUICK_COMMANDS.forEach((chip) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-pill';
+        btn.dataset.code = chip.code;
+        btn.dataset.testid = 'quick_cmd_' + chip.code;
+        btn.style.setProperty('--pill-accent', chip.accent);
+        btn.textContent = chip.label;
+        btn.addEventListener('click', () => {
+          if (state.status !== 'RUNNING') return;
+          callNative('quickCommand', chip.code);
+        });
+        quickRow.appendChild(btn);
+      });
+
+      function callNative(method, ...args) {
+        if (hasNative && typeof window.AndroidNative[method] === 'function') {
+          window.AndroidNative[method](...args);
+        } else {
+          showToast('UI Preview Mode — Kotlin/Python logic runs inside Android.');
+        }
+      }
+
+      function syncBackState() {
+        const canGoBack = telemetryOpen || resetOpen || currentScreen === 'settings';
+        if (hasNative && typeof window.AndroidNative.onUiNavState === 'function') {
+          window.AndroidNative.onUiNavState(Boolean(canGoBack));
+        }
+      }
+
+      function showToast(msg) {
+        if (!msg) return;
+        const banner = el('toast-banner');
+        banner.textContent = msg;
+        banner.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => banner.classList.remove('visible'), 2600);
+      }
+
+      function formatDuration(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(total / 3600)).padStart(2, '0');
+        const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+        const s = String(total % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      function updateUptime() {
+        const badge = el('badge-uptime');
+        const text = el('uptime-text');
+        const active = state.startedAtMs && (state.status === 'RUNNING' || state.status === 'STARTING');
+        if (active) {
+          badge.classList.add('online');
+          text.textContent = formatDuration(Date.now() - state.startedAtMs);
+        } else {
+          badge.classList.remove('online');
+          text.textContent = 'STANDBY';
+        }
+      }
+
+      setInterval(updateUptime, 1000);
+
+      function openSettings() {
+        currentScreen = 'settings';
+        el('screen-console').classList.add('hidden');
+        el('screen-settings').classList.add('active');
+        el('screen-settings').setAttribute('aria-hidden', 'false');
+        if (hasNative && typeof window.AndroidNative.verifyDependencies === 'function') {
+          window.AndroidNative.verifyDependencies();
+        }
+        syncBackState();
+      }
+
+      function closeSettings() {
+        currentScreen = 'console';
+        el('screen-settings').classList.remove('active');
+        el('screen-settings').setAttribute('aria-hidden', 'true');
+        el('screen-console').classList.remove('hidden');
+        syncBackState();
+      }
+
+      function setTelemetryOpen(open) {
+        telemetryOpen = open;
+        el('telemetry-modal').classList.toggle('visible', open);
+        syncBackState();
+      }
+
+      function setResetOpen(open) {
+        resetOpen = open;
+        el('reset-modal').classList.toggle('visible', open);
+        syncBackState();
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderLogs() {
+        const container = el('console-scroll');
+        const empty = el('console-empty');
+        const logs = state.logs || [];
+
+        if (logs.length === 0) {
+          container.innerHTML = '';
+          empty.style.display = 'grid';
+          renderedLogCount = 0;
+          lastRenderedLogId = null;
+          updateJumpLatestVisibility();
+          return;
+        }
+
+        empty.style.display = 'none';
+
+        const resetNeeded =
+          logs.length < renderedLogCount ||
+          (renderedLogCount > 0 && logs[renderedLogCount - 1]?.id !== lastRenderedLogId);
+
+        if (resetNeeded) {
+          container.innerHTML = '';
+          renderedLogCount = 0;
+        }
+
+        if (logs.length > renderedLogCount) {
+          const frag = document.createDocumentFragment();
+          for (let i = renderedLogCount; i < logs.length; i++) {
+            const entry = logs[i];
+            const row = document.createElement('div');
+            row.className = 'log-line log-' + (entry.level || 'INFO');
+            row.innerHTML =
+              '<span class="log-bar"></span>' +
+              '<div class="log-content">' +
+                '<span class="log-ts">[' + escapeHtml(entry.timestamp || '') + '] </span>' +
+                '<span class="log-msg">' + escapeHtml(entry.message || '') + '</span>' +
+              '</div>';
+            frag.appendChild(row);
+          }
+          container.appendChild(frag);
+          renderedLogCount = logs.length;
+          lastRenderedLogId = logs[logs.length - 1].id;
+
+          if (state.settings?.autoScrollConsole) {
+            requestAnimationFrame(() => {
+              container.scrollTop = container.scrollHeight;
+              updateJumpLatestVisibility();
+            });
+          } else {
+            updateJumpLatestVisibility();
+          }
+        }
+      }
+
+      function updateJumpLatestVisibility() {
+        const container = el('console-scroll');
+        const hasLogs = (state.logs || []).length > 0;
+        const canScrollDown = container.scrollHeight - container.scrollTop - container.clientHeight > 40;
+        el('jump-latest-btn').classList.toggle('visible', hasLogs && canScrollDown);
+      }
+
+      el('console-scroll').addEventListener('scroll', updateJumpLatestVisibility);
+
+      function render() {
+        const status = state.status || 'IDLE';
+        const statusColor = STATUS_COLORS[status] || '#8795A8';
+        document.documentElement.style.setProperty('--status-color', statusColor);
+
+        const isAnimated = status === 'RUNNING' || status === 'STARTING' || status === 'INSTALLING';
+        const isTransition = isAnimated || status === 'STOPPING';
+
+        // Header
+        el('header-sonar').classList.toggle('animated', isAnimated);
+        el('header-dot').classList.toggle('animated', isAnimated);
+        el('header-status-text').textContent = 'STATUS: ' + status;
+        el('console-status-chip').textContent = status;
+
+        const wakeBtn = el('wakelock-toggle-btn');
+        wakeBtn.classList.toggle('active', Boolean(state.isWakeLockHeld));
+        el('wakelock-pill-text').textContent = state.isWakeLockHeld ? 'WAKE ON' : 'WAKE OFF';
+
+        // Telemetry Strip
+        updateUptime();
+        const logsCount = (state.logs || []).length;
+        const teamsCount = state.dataSummary?.savedTeamsCount ?? 0;
+        el('logs-teams-text').textContent = `${logsCount} LOGS • ${teamsCount} TEAMS`;
+        el('ram-text').textContent = `${state.dataSummary?.availableRamMb ?? 0}MB`;
+
+        const quickEnabled = status === 'RUNNING';
+        document.querySelectorAll('.quick-pill').forEach((p) => {
+          p.classList.toggle('enabled', quickEnabled);
+        });
+
+        // Install Progress Card
+        const prog = state.installProgress || {};
+        const progCard = el('install-progress-card');
+        progCard.classList.toggle('visible', Boolean(prog.active));
+        if (prog.active) {
+          el('install-stage').textContent = `${prog.stage || 'SETUP'}: ${prog.currentPackage || ''}`;
+          el('install-percent').textContent = `${prog.percent ?? 0}%`;
+          el('install-bar').style.width = `${Math.max(0, Math.min(100, prog.percent ?? 0))}%`;
+          el('install-detail').textContent = prog.detail || '';
+        }
+
+        // Error Banner
+        const errBanner = el('error-banner');
+        const showErr = status === 'ERROR' && Boolean(state.lastError);
+        errBanner.classList.toggle('visible', showErr);
+        if (showErr) {
+          el('error-banner-text').textContent = state.lastError;
+        }
+
+        // Floating A9X Widget
+        el('a9x-ripple').classList.toggle('active', isTransition);
+        el('a9x-widget-btn').classList.toggle('running', isTransition);
+
+        // Lifecycle Buttons
+        const startEnabled = status === 'IDLE' || status === 'READY' || status === 'STOPPED' || status === 'ERROR';
+        const stopEnabled = status === 'RUNNING' || status === 'STARTING';
+        const restartEnabled = status === 'RUNNING' || status === 'ERROR';
+        const startBusy = status === 'INSTALLING' || status === 'STARTING';
+        const stopBusy = status === 'STOPPING';
+
+        const startBtn = el('start-btn');
+        startBtn.disabled = !startEnabled;
+        startBtn.classList.toggle('enabled', startEnabled);
+        el('start-icon').innerHTML = startBusy
+          ? '<span class="spinner" style="--btn-accent: var(--green);"></span>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+
+        const stopBtn = el('stop-btn');
+        stopBtn.disabled = !stopEnabled;
+        stopBtn.classList.toggle('enabled', stopEnabled);
+        el('stop-icon').innerHTML = stopBusy
+          ? '<span class="spinner" style="--btn-accent: var(--red);"></span>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg>';
+
+        const restartBtn = el('restart-btn');
+        restartBtn.disabled = !restartEnabled;
+        restartBtn.classList.toggle('enabled', restartEnabled);
+
+        // Command Input Bar
+        const prompt = state.promptState || {};
+        const sendEnabled = status === 'RUNNING' || (status === 'STARTING' && Boolean(prompt.awaitingInput));
+        const showPrompt = Boolean(prompt.awaitingInput && (prompt.promptText || '').trim());
+
+        el('prompt-chip').classList.toggle('visible', showPrompt);
+        el('prompt-chip-text').textContent = (prompt.promptText || '').trim();
+
+        const cmdBar = el('cmd-bar');
+        cmdBar.classList.toggle('enabled', sendEnabled && !prompt.awaitingInput);
+        cmdBar.classList.toggle('prompting', sendEnabled && Boolean(prompt.awaitingInput));
+
+        const cmdInput = el('cmd-input');
+        cmdInput.disabled = !sendEnabled;
+        cmdInput.placeholder = sendEnabled ? 'Enter command...' : 'Start backend to send commands...';
+        if (expectingCmdSync && typeof state.commandInput === 'string') {
+          cmdInput.value = state.commandInput;
+          expectingCmdSync = false;
+        }
+
+        el('history-col').classList.toggle('visible', Boolean(state.settings?.hasHistory && sendEnabled));
+
+        const canPressSend = sendEnabled && (cmdInput.value.length > 0 || Boolean(prompt.awaitingInput));
+        const sendBtn = el('send-btn');
+        sendBtn.disabled = !canPressSend;
+        sendBtn.classList.toggle('enabled', canPressSend);
+
+        // Settings Screen
+        const wakeSwitch = el('settings-wakelock-switch');
+        wakeSwitch.classList.toggle('checked', Boolean(state.isWakeLockHeld));
+        wakeSwitch.setAttribute('aria-checked', String(Boolean(state.isWakeLockHeld)));
+
+        const autoSwitch = el('settings-autoscroll-switch');
+        const autoScroll = Boolean(state.settings?.autoScrollConsole ?? true);
+        autoSwitch.classList.toggle('checked', autoScroll);
+        autoSwitch.setAttribute('aria-checked', String(autoScroll));
+
+        const persistSwitch = el('settings-persist-switch');
+        const persistLogs = Boolean(state.settings?.persistRuntimeLogs ?? true);
+        persistSwitch.classList.toggle('checked', persistLogs);
+        persistSwitch.setAttribute('aria-checked', String(persistLogs));
+
+        const rt = state.runtimeInfo || {};
+        const ds = state.dataSummary || {};
+        el('info-entry').textContent = rt.entryPoint || 'main.py';
+        el('info-python').textContent = `Python ${rt.pythonVersion || '3.11 (Chaquopy)'} (Chaquopy)`;
+        el('info-abi').textContent = rt.abi || 'arm64-v8a';
+        const setupEl = el('info-setup');
+        const setupOk = Boolean(state.settings?.setupCompleted);
+        setupEl.textContent = setupOk ? 'Verified & Cached' : 'Setup Required';
+        setupEl.style.color = setupOk ? 'var(--green)' : 'var(--yellow)';
+        el('info-state').textContent = status;
+        el('info-workdir').textContent = (rt.workingDir || '').trim() || 'App-private files/backend';
+        el('info-teams').textContent = `${ds.savedTeamsCount ?? 0} team file(s)`;
+        el('info-mem').textContent = `${ds.freeStorageMb ?? 0} MB / ${ds.availableRamMb ?? 0} MB`;
+
+        // Dependencies list
+        const depsWrap = el('dependencies-list');
+        const deps = state.dependencies || [];
+        if (deps.length === 0) {
+          depsWrap.innerHTML = '<div class="toggle-sub">Press Repair / Verify below or Start on Console to inspect packages.</div>';
+        } else {
+          depsWrap.innerHTML = deps.map((d, idx) => {
+            const ok = Boolean(d.installed && d.importOk);
+            return (
+              '<div class="dep-row">' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div class="dep-name">' + escapeHtml(d.packageName) + '</div>' +
+                  '<div class="dep-meta">installed: ' + escapeHtml(d.installedVersion || 'none') + ' | req: ' + escapeHtml(d.requiredVersion || 'any') + '</div>' +
+                '</div>' +
+                '<span class="dep-badge" style="color:' + (ok ? 'var(--green)' : 'var(--red)') + ';">' + (ok ? 'OK' : 'MISSING') + '</span>' +
+              '</div>' +
+              (idx < deps.length - 1 ? '<div class="divider"></div>' : '')
+            );
+          }).join('');
+        }
+
+        el('repair-btn').disabled = status === 'RUNNING' || status === 'STARTING' || status === 'INSTALLING';
+        el('reset-config-btn').disabled = status === 'INSTALLING' || status === 'STOPPING';
+
+        // Telemetry modal values
+        el('tm-status').textContent = `Status: ${status}`;
+        const tmWake = el('tm-wakelock');
+        tmWake.textContent = `CPU WakeLock: ${state.isWakeLockHeld ? 'ACTIVE (Partial)' : 'OFF'}`;
+        tmWake.style.color = state.isWakeLockHeld ? 'var(--green)' : 'var(--muted)';
+        el('tm-entry').textContent = `Entry Point: ${rt.entryPoint || 'main.py'}`;
+        el('tm-python').textContent = `Python: ${rt.pythonVersion || '3.11 (Chaquopy)'} (${rt.abi || 'arm64-v8a'})`;
+        el('tm-teams').textContent = `Saved Teams: ${ds.savedTeamsCount ?? 0}`;
+        el('tm-storage').textContent = `Free Storage: ${ds.freeStorageMb ?? 0} MB`;
+        el('tm-ram').textContent = `Available RAM: ${ds.availableRamMb ?? 0} MB`;
+        el('tm-scroll').textContent = `Console Auto-Scroll: ${autoScroll ? 'ON' : 'OFF'}`;
+        el('tm-toggle-scroll').textContent = autoScroll ? 'PAUSE SCROLL' : 'RESUME SCROLL';
+
+        renderLogs();
+      }
+
+      // Bind UI Events -> Kotlin/Python
+      el('wakelock-toggle-btn').addEventListener('click', () => callNative('toggleWakeLock'));
+      el('settings-wakelock-switch').addEventListener('click', () => callNative('toggleWakeLock'));
+      el('settings-open-btn').addEventListener('click', openSettings);
+      el('settings-back-btn').addEventListener('click', closeSettings);
+      el('error-repair-btn').addEventListener('click', () => callNative('repairDependencies'));
+      el('copy-logs-btn').addEventListener('click', () => callNative('copyLogs'));
+      el('clear-logs-btn').addEventListener('click', () => callNative('clearLogs'));
+      el('settings-clear-logs-btn').addEventListener('click', () => {
+        callNative('clearLogs');
+        if (hasNative) showToast('Console logs cleared.');
+      });
+      el('jump-latest-btn').addEventListener('click', () => {
+        const sc = el('console-scroll');
+        sc.scrollTop = sc.scrollHeight;
+      });
+      el('a9x-widget-btn').addEventListener('click', () => {
+        const sc = el('console-scroll');
+        sc.scrollTop = sc.scrollHeight;
+        setTelemetryOpen(true);
+      });
+      el('tm-close').addEventListener('click', () => setTelemetryOpen(false));
+      el('tm-toggle-scroll').addEventListener('click', () => {
+        callNative('setAutoScroll', !(state.settings?.autoScrollConsole ?? true));
+      });
+      el('telemetry-modal').addEventListener('click', (e) => {
+        if (e.target === el('telemetry-modal')) setTelemetryOpen(false);
+      });
+
+      el('start-btn').addEventListener('click', () => callNative('startBackend'));
+      el('stop-btn').addEventListener('click', () => callNative('stopBackend'));
+      el('restart-btn').addEventListener('click', () => callNative('restartBackend'));
+
+      const cmdInput = el('cmd-input');
+      cmdInput.addEventListener('input', () => {
+        const canSend = !cmdInput.disabled && (cmdInput.value.length > 0 || state.promptState?.awaitingInput);
+        el('send-btn').disabled = !canSend;
+        el('send-btn').classList.toggle('enabled', canSend);
+      });
+      function dispatchCommand() {
+        if (el('send-btn').disabled) return;
+        expectingCmdSync = true;
+        callNative('sendCommand', cmdInput.value);
+      }
+      cmdInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          dispatchCommand();
+        }
+      });
+      el('send-btn').addEventListener('click', dispatchCommand);
+      el('hist-prev-btn').addEventListener('click', () => {
+        expectingCmdSync = true;
+        callNative('historyPrev');
+      });
+      el('hist-next-btn').addEventListener('click', () => {
+        expectingCmdSync = true;
+        callNative('historyNext');
+      });
+
+      el('settings-autoscroll-switch').addEventListener('click', () => {
+        callNative('setAutoScroll', !(state.settings?.autoScrollConsole ?? true));
+      });
+      el('settings-persist-switch').addEventListener('click', () => {
+        callNative('setPersistLogs', !(state.settings?.persistRuntimeLogs ?? true));
+      });
+      el('repair-btn').addEventListener('click', () => callNative('repairDependencies'));
+      el('export-diag-btn').addEventListener('click', () => callNative('exportDiagnostics'));
+      el('backup-zip-btn').addEventListener('click', () => callNative('exportBackup'));
+      el('reset-config-btn').addEventListener('click', () => setResetOpen(true));
+      el('reset-cancel-btn').addEventListener('click', () => setResetOpen(false));
+      el('reset-confirm-btn').addEventListener('click', () => {
+        setResetOpen(false);
+        callNative('resetConfiguration');
+      });
+      el('reset-modal').addEventListener('click', (e) => {
+        if (e.target === el('reset-modal')) setResetOpen(false);
+      });
+
+      // Native -> WebView Bridge Hooks
+      window.__onNativeState = function (nextState) {
+        if (!nextState) return;
+        state = Object.assign({}, state, nextState);
+        render();
+      };
+
+      window.__onNativeToast = function (msg) {
+        showToast(msg);
+      };
+
+      window.__setSafeInsets = function (topPx, bottomPx) {
+        document.documentElement.style.setProperty('--inset-top', Math.max(0, Number(topPx) || 0) + 'px');
+        document.documentElement.style.setProperty('--inset-bottom', Math.max(0, Number(bottomPx) || 0) + 'px');
+      };
+
+      window.__handleBackPress = function () {
+        if (resetOpen) { setResetOpen(false); return true; }
+        if (telemetryOpen) { setTelemetryOpen(false); return true; }
+        if (currentScreen === 'settings') { closeSettings(); return true; }
+        return false;
+      };
+
+      render();
+      syncBackState();
+    })();
+  </script>
+</body>
+</html>
