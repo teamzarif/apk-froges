@@ -78,7 +78,6 @@ android {
 chaquopy {
   defaultConfig {
     version = "3.11"
-    buildPython("/usr/bin/python3.11")
     pip {
       install("aiohttp==3.10.10")
       install("httpx==0.27.0")
