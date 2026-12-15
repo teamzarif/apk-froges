@@ -1,5 +1,5 @@
 {
-  "name": "Ariyan Glory Pro",
+  "name": "DZ Guild Bot",
   "description": "Native Android cyber-terminal controller for the Python match-generation and telemetry backend via embedded Chaquopy runtime.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

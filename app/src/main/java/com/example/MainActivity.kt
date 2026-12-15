@@ -463,6 +463,15 @@ class MainActivity : ComponentActivity() {
     }
 
     @JavascriptInterface
+    fun removeExistingAccounts() {
+      runOnUiThread {
+        lifecycleScope.launch {
+          viewModel.removeExistingAccounts()
+        }
+      }
+    }
+
+    @JavascriptInterface
     fun resetConfiguration() {
       runOnUiThread { viewModel.onResetConfiguration() }
     }

@@ -136,6 +136,27 @@ class BackendRepository(private val context: Context) {
     return count
   }
 
+  fun removeExistingAccounts(): Int {
+    var deleted = 0
+    val teamsDir = File(backendDir, "teams")
+    teamsDir.listFiles()?.forEach { file ->
+      if (file.delete()) deleted++
+    }
+    val filesToRemove = listOf(
+      "accounts.json",
+      "cli_settings.json",
+      "token_cache.json",
+      "devices.json",
+      "clan_state.json",
+      "glory.json",
+    )
+    filesToRemove.forEach { name ->
+      val f = File(backendDir, name)
+      if (f.exists() && f.delete()) deleted++
+    }
+    return deleted
+  }
+
   data class SyncResult(
     val ok: Boolean,
     val copiedFiles: List<String>,

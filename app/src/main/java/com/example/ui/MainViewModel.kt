@@ -146,6 +146,13 @@ class MainViewModel(private val controller: BackendController) : ViewModel() {
     }
   }
 
+  fun removeExistingAccounts() {
+    viewModelScope.launch {
+      controller.removeExistingAccounts()
+      _uiMessages.tryEmit("Existing accounts and teams removed.")
+    }
+  }
+
   fun onResetConfiguration() {
     viewModelScope.launch {
       controller.resetConfiguration()

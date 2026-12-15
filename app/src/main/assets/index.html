@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#030509" />
-  <title>Ariyan Glory Pro</title>
+  <title>DZ Guild Bot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     /* ============================================================
-       ARIYAN GLORY PRO — "Aurora Glass" Premium UI System
+       DZ GUILD BOT — "Aurora Glass" Premium UI System
        ============================================================ */
     :root {
       --bg: #030509;
@@ -19,7 +19,6 @@
       --glass: rgba(13, 18, 33, 0.66);
       --terminal: rgba(5, 8, 17, 0.86);
 
-      /* Accent system — violet → blue → cyan aurora */
       --accent: #8B7CFF;
       --accent-2: #3ED6FF;
       --blue: #5EA2FF;
@@ -33,13 +32,11 @@
 
       --grad-accent: linear-gradient(120deg, #9B8CFF 0%, #6AA6FF 48%, #3ED6FF 100%);
 
-      /* Text */
       --text: #F2F6FF;
       --text-2: #ADB8D2;
       --muted: #7C88A6;
       --faint: #5A647E;
 
-      /* Lines */
       --line: rgba(160, 176, 210, 0.13);
       --line-strong: rgba(160, 176, 210, 0.26);
 
@@ -84,7 +81,6 @@
       outline-offset: 2px;
     }
 
-    /* Scrollbars — slim & premium */
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb {
@@ -93,9 +89,6 @@
     }
     ::-webkit-scrollbar-thumb:hover { background: rgba(160, 176, 210, 0.4); }
 
-    /* ------------------------------------------------------------
-       AURORA BACKGROUND — layered glow + grid + noise + vignette
-       ------------------------------------------------------------ */
     .cyber-bg {
       position: fixed;
       inset: 0;
@@ -243,8 +236,6 @@
       to { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
     }
 
-    /* Levitation illusion via shadow breathing — the hit target itself stays
-       perfectly still so automated taps and fat-finger taps always land. */
     @keyframes orbFloat {
       0%, 100% {
         box-shadow:
@@ -286,9 +277,6 @@
       50% { opacity: 0.75; transform: scale(1.07); }
     }
 
-    /* ------------------------------------------------------------
-       APP SHELL
-       ------------------------------------------------------------ */
     .app-viewport {
       position: relative;
       z-index: 1;
@@ -307,8 +295,6 @@
       overflow: hidden;
     }
 
-    /* State-reactive status beam — a breathing aurora hairline that follows the
-       backend status color (idle → running → error) with zero JS involvement. */
     .screen-stack::before {
       content: '';
       position: absolute;
@@ -360,7 +346,6 @@
       pointer-events: auto;
     }
 
-    /* Staggered entrance */
     .screen-console > * { animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .screen-console > *:nth-child(1) { animation-delay: 0.03s; }
     .screen-console > *:nth-child(2) { animation-delay: 0.09s; }
@@ -371,7 +356,6 @@
     .screen-console > *:nth-child(7) { animation-delay: 0.3s; }
     .screen-console > *:nth-child(8) { animation-delay: 0.34s; }
 
-    /* Shared glass-card with gradient hairline border + glass grain texture */
     .glass-card {
       position: relative;
       background:
@@ -400,9 +384,6 @@
       pointer-events: none;
     }
 
-    /* Liquid Glass — refractive edge band: SVG displacement refraction + specular rim.
-       Applied only to a decorative ring pseudo, so if url() filters are unsupported
-       the underlying blur/legibility is untouched. */
     .glass-card::after,
     .console-panel::after,
     .cmd-bar::after,
@@ -428,9 +409,6 @@
       z-index: 3;
     }
 
-    /* ------------------------------------------------------------
-       HEADER
-       ------------------------------------------------------------ */
     .app-header {
       display: flex;
       align-items: center;
@@ -671,9 +649,6 @@
       transform: scale(0.93);
     }
 
-    /* ------------------------------------------------------------
-       STATS ROW (telemetry)
-       ------------------------------------------------------------ */
     .stats-row {
       display: grid;
       grid-template-columns: 1fr 1.5fr 0.85fr;
@@ -755,7 +730,6 @@
     .badge-uptime.online .stat-ico { background: rgba(46, 230, 167, 0.13); color: var(--green); }
     .badge-uptime.online .stat-value { color: var(--green); text-shadow: 0 0 12px rgba(46, 230, 167, 0.45); }
 
-    /* Quick command pills */
     .quick-row {
       display: flex;
       align-items: center;
@@ -764,7 +738,6 @@
       padding: 2px 2px 4px 2px;
       scrollbar-width: none;
       flex-shrink: 0;
-      /* Carousel-style edge fades hint that more commands are reachable */
       -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
       mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
     }
@@ -795,10 +768,6 @@
       box-shadow: 0 0 14px color-mix(in srgb, var(--pill-accent) 20%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-
-    /* ------------------------------------------------------------
-       INSTALL PROGRESS & ERROR BANNERS
-       ------------------------------------------------------------ */
     .banner-card {
       display: none;
       flex-direction: column;
@@ -939,9 +908,6 @@
 
     .text-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--line-strong); }
 
-    /* ------------------------------------------------------------
-       LIVE CONSOLE PANEL
-       ------------------------------------------------------------ */
     .console-panel {
       flex: 1;
       min-height: 0;
@@ -1009,7 +975,6 @@
       box-shadow: inset 0 0 1px rgba(0, 0, 0, 0.3);
     }
 
-    /* Traffic-light glows — each dot emits its own color */
     .dots .dot:nth-child(1) { box-shadow: 0 0 7px rgba(255, 107, 107, 0.55), inset 0 0 1px rgba(0, 0, 0, 0.3); }
     .dots .dot:nth-child(2) { box-shadow: 0 0 7px rgba(255, 194, 77, 0.5), inset 0 0 1px rgba(0, 0, 0, 0.3); }
     .dots .dot:nth-child(3) { box-shadow: 0 0 7px rgba(46, 230, 167, 0.5), inset 0 0 1px rgba(0, 0, 0, 0.3); }
@@ -1062,11 +1027,9 @@
       flex: 1;
       min-height: 0;
       overflow: hidden;
-      /* Ultra-subtle CRT scanlines — terminal texture under the log stream */
       background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.013) 0px, rgba(255, 255, 255, 0.013) 1px, transparent 1px, transparent 3px);
     }
 
-    /* Scroll fade masks — depth cue at panel edges */
     .console-body::before,
     .console-body::after {
       content: '';
@@ -1193,7 +1156,6 @@
       animation: cursorBlink 1.1s step-end infinite;
     }
 
-    /* Log lines */
     .log-line {
       display: flex;
       align-items: stretch;
@@ -1230,10 +1192,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Hover highlight (level backgrounds below override on tinted rows) */
     .log-line:hover { background: rgba(255, 255, 255, 0.03); }
 
-    /* Pro-terminal level chips — fixed width so timestamps align */
     .log-content::before {
       content: 'LOG';
       display: inline-block;
@@ -1298,7 +1258,6 @@
       border-color: rgba(167, 139, 250, 0.32);
     }
 
-    /* Jump to latest pill */
     .jump-latest {
       position: absolute;
       left: 50%;
@@ -1333,9 +1292,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* ------------------------------------------------------------
-       FLOATING A9X RUNTIME WIDGET
-       ------------------------------------------------------------ */
     .a9x-widget-wrap {
       position: absolute;
       right: 10px;
@@ -1431,7 +1387,7 @@
 
     .a9x-label {
       font-family: var(--font-display);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
       letter-spacing: 1.4px;
       background: var(--grad-accent);
@@ -1451,9 +1407,6 @@
 
     .a9x-btn.running .a9x-dot { animation: pulseOpacity 0.8s ease-in-out infinite; }
 
-    /* ------------------------------------------------------------
-       LIFECYCLE CONTROLS
-       ------------------------------------------------------------ */
     .lifecycle-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1495,7 +1448,6 @@
         inset 0 -4px 10px rgba(0, 0, 0, 0.16);
     }
 
-    /* Liquid gloss sweep — raised 3D key top */
     .action-btn.enabled::before {
       content: '';
       position: absolute;
@@ -1519,9 +1471,6 @@
       animation: spinSlow 0.8s linear infinite;
     }
 
-    /* ------------------------------------------------------------
-       COMMAND INPUT BAR
-       ------------------------------------------------------------ */
     .cmd-wrapper {
       display: flex;
       flex-direction: column;
@@ -1604,7 +1553,6 @@
       box-shadow: 0 12px 34px rgba(2, 4, 10, 0.45), 0 0 22px rgba(46, 230, 167, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
-    /* Terminal prompt glyph — state-aware like a real shell */
     .cmd-prompt {
       flex-shrink: 0;
       font-family: var(--font-mono);
@@ -1642,41 +1590,6 @@
 
     .cmd-input {
       caret-color: var(--accent-2);
-    }
-
-    @media (hover: hover) {
-      .send-btn.enabled:hover { translate: 0 -1px; filter: brightness(1.06); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .cmd-bar.prompting .cmd-prompt { animation: none !important; }
-    }
-
-    .history-col {
-      display: none;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .history-col.visible { display: flex; }
-
-    .hist-btn {
-      width: 28px;
-      height: 23px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      padding: 0;
-      border-radius: 7px;
-      transition: color 0.2s ease, background 0.2s ease;
-    }
-
-    .hist-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
-
-    .cmd-input {
       flex: 1;
       min-width: 0;
       min-height: 38px;
@@ -1695,6 +1608,10 @@
     }
 
     .cmd-input::placeholder { color: rgba(124, 136, 166, 0.65); font-size: 11px; letter-spacing: 0.2px; }
+
+    @media (hover: hover) {
+      .send-btn.enabled:hover { translate: 0 -1px; filter: brightness(1.06); }
+    }
 
     .send-btn {
       width: 46px;
@@ -1722,10 +1639,6 @@
         inset 0 -4px 10px rgba(0, 0, 0, 0.18);
     }
 
-
-    /* ------------------------------------------------------------
-       SETTINGS SCREEN
-       ------------------------------------------------------------ */
     .settings-topbar {
       display: flex;
       align-items: center;
@@ -1776,7 +1689,6 @@
       padding-bottom: 28px;
     }
 
-    /* Staggered entrance — replays each time the settings screen opens */
     .screen-settings.active .settings-topbar { animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .screen-settings.active .settings-scroll > * { animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .screen-settings.active .settings-scroll > *:nth-child(1) { animation-delay: 0.05s; }
@@ -1784,9 +1696,6 @@
     .screen-settings.active .settings-scroll > *:nth-child(3) { animation-delay: 0.13s; }
     .screen-settings.active .settings-scroll > *:nth-child(4) { animation-delay: 0.17s; }
     .screen-settings.active .settings-scroll > *:nth-child(5) { animation-delay: 0.21s; }
-    .screen-settings.active .settings-scroll > *:nth-child(6) { animation-delay: 0.25s; }
-    .screen-settings.active .settings-scroll > *:nth-child(7) { animation-delay: 0.29s; }
-    .screen-settings.active .settings-scroll > *:nth-child(n + 8) { animation-delay: 0.33s; }
 
     .settings-card {
       position: relative;
@@ -1871,7 +1780,6 @@
       color: var(--muted);
     }
 
-    /* iOS-style premium switch */
     .switch {
       position: relative;
       width: 50px;
@@ -1981,51 +1889,6 @@
       box-shadow: 0 0 10px color-mix(in srgb, currentColor 22%, transparent);
     }
 
-    .settings-action-btn {
-      width: 100%;
-      min-height: 50px;
-      padding: 13px 14px;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.2px;
-      text-align: left;
-      background: color-mix(in srgb, var(--act-accent) 9%, transparent);
-      border: 1px solid color-mix(in srgb, var(--act-accent) 32%, transparent);
-      color: var(--act-accent);
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
-    }
-
-    .settings-action-btn svg { flex-shrink: 0; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--act-accent) 45%, transparent)); }
-
-    .settings-action-btn::after {
-      content: '›';
-      margin-left: auto;
-      font-family: var(--font-display);
-      font-size: 20px;
-      line-height: 1;
-      opacity: 0.65;
-      font-weight: 500;
-    }
-
-    .settings-action-btn:hover {
-      background: color-mix(in srgb, var(--act-accent) 14%, transparent);
-      border-color: color-mix(in srgb, var(--act-accent) 50%, transparent);
-    }
-
-    .settings-action-btn:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-
-    /* ------------------------------------------------------------
-       MODALS
-       ------------------------------------------------------------ */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -2105,9 +1968,6 @@
       margin-top: 4px;
     }
 
-    /* ------------------------------------------------------------
-       TOAST
-       ------------------------------------------------------------ */
     .toast-banner {
       position: fixed;
       top: calc(var(--inset-top) + 14px);
@@ -2151,9 +2011,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* ------------------------------------------------------------
-       RESPONSIVE
-       ------------------------------------------------------------ */
     @media (min-width: 720px) {
       .screen { padding: calc(var(--inset-top) + 20px) 22px calc(var(--inset-bottom) + 20px) 22px; gap: 12px; }
       .app-header { padding: 14px 18px; }
@@ -2181,7 +2038,6 @@
       .brand-row { gap: 5px; }
       .brand-title { font-size: 12px; letter-spacing: 0.05em; }
       .vip-badge { font-size: 7.5px; padding: 2.5px 7px; letter-spacing: 1.1px; }
-      /* Compact header: icon-only wakelock toggle (state shown via color + Settings) */
       #wakelock-pill-text { display: none; }
       .wakelock-pill { padding: 8px 10px; min-height: 38px; }
     }
@@ -2199,7 +2055,6 @@
   </style>
 </head>
 <body>
-  <!-- Liquid Glass refraction filter (referenced by backdrop-filter edge bands) -->
   <svg width="0" height="0" style="position:fixed;pointer-events:none" aria-hidden="true">
     <filter id="liquidGlass" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.008 0.016" numOctaves="2" seed="12" result="noise" />
@@ -2208,7 +2063,6 @@
     </filter>
   </svg>
 
-  <!-- Aurora Ambient Background -->
   <div class="cyber-bg" aria-hidden="true">
     <div class="aurora aurora-1"></div>
     <div class="aurora aurora-2"></div>
@@ -2222,10 +2076,8 @@
   <div class="app-viewport">
     <div class="screen-stack">
 
-
       <!-- SCREEN 1: CONSOLE -->
       <main id="screen-console" class="screen screen-console">
-        <!-- Premium Header -->
         <header class="app-header glass-card">
           <div class="header-left">
             <div class="avatar-wrap">
@@ -2241,13 +2093,13 @@
               </svg>
               <img
                 class="avatar-img"
-                alt="Ariyan Glory Pro"
-                src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEBLAEsAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCABYAFgDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAAUBBAYHAwII/8QAPhAAAQMDAwEECAEICwAAAAAAAQIDBAAFEQYSITETFEGBByIyUWFicaGRFRYjM0JScrEkJTRTg5OyweLw8f/EABoBAAMBAQEBAAAAAAAAAAAAAAAEBQMCAQb/xAAxEQABBAADBgQFBAMAAAAAAAABAAIDEQQhMRJBUXGB8AUTYaEUIpHB4TJisdFCUvH/2gAMAwEAAhEDEQA/APzFRRUUws1NFRX0lClnCQSaEKKKdRNH3eU0HjG7BpXRb6g0D9NxGfKrn5hTdme+QP8AO/3ximG4WUiw0rwmtVmaKdStH3eK2p4Ru3aT1WwoOgfXaTjzpMpCkHCgQazfE9mThS9UUVFTWaEUUUUIRUVNShJWoJHU0BCt2m0ybxLTHjJBJyVKJwlCR1UT4AeJrpdvsNj0db27hdHyyHBuaUEAyZHxaQrhtHzq5PhjpVnRtgYsltD0hhLrhW2jslHAkylctsn5E8KV8foKr3/TyU3x13UAuN+uzn6QxoiS0wkeH6UjlI6eqAPjVqKAwtBAt59vz3zjYvHEzfCxXtb6zPIbh6k6aBUB6RrjMmd30vYmGHVnCXOy7zJX8StQJz9BTSRN9KEaIJTl3w4V7O6B9rtArGcFHvx4dfhXzFmwNhtcQTrc+5y9b7EQ+JPgB2mSpBGPWBKh4jnIr1u9ps8Npy2lDiISJXaqaVIytK+6bikr/e3cdOvhXcTHvdT3H60ksNh45cYMPLEBre0LPVxvjuvneSStek2exK7HUtljSlpOC52XdpKPiFowc/UUzn2GxaytztwtTynezTudJQBKj/FxKeHUfOn1h456UoDsWS2iI4ZM1e3exEuygyloY/vM5VkH1QCkePur1sdqehXtp20Jn2W5t+ulmQkrZI8f0gHsnp6wI+Ndtjecr2mnd+dPe1bPhJjG34e6v2/4n04DmKP8LC3a0yLPKVHkJAIwUqScpWk9FA+IPgao12HVtkjaitAlxGUtLK3EBlPPd5SeVtD5F8qT8fqa5ApJQopPhUrF4fynZaFaYacTM2gK3EHUEag8vyvmipopRbop1o+IiXfY/ap3NNZeWPeEAqI88Y86S1pNCbfyhKz17q7j8OftmmMI0OmaDxQtvfrmuDqXSVqUvHZOsy5HzOuuBRJ8sfjVqzzDIdFhuLIlxJFylsKQtSgUFI3J2qByOc8dDk8VkvSg+5H1yX0HBQ3HW2fo2kitTdrhGh3FN0bbKZMKVGubyGuGpiHQMupB5QfWAIyU854xVVsp82Qd1/wL5gNJZ8oJdIx1Eag3d+/YWbiXXVOqWp0LTUJuDEitF16Pb09mSjp6ys71n4En6VUjpt8nSzVs7x/WbkoLDSiQe1KtgHTGzbznOc16aRhaijekAsWBtxma2+obc5CE553Hptx18PtTL0vsWmTqQKsDRclpT/TlRk5ZL3js++fj50uxzmMc8izpn9k1BivhMWcIGCnNu97T+7nuPT1THXd8uWnrnDgzGYV0ti4zaER5LZUEqbSG17TwtHroVyCAevNfepZIjodskBlMWJGuEVlCEqUpSlKSVK3KJyeccdBgcUg04yxfXEx76Jsq7POBqP2qllZTjCQgk7Rg9d3GOlPI+ybcG5TiZClzFvXIPSVILaC0FBTuxGCcbSACQDTcBr5y7I/ULXAYaLw8xvkkGTTdE5ncdkamgfUrz0fclzb3qi0Bf69Tspj5XWllSSPLP4VhNYRG4t9kFlO1p7DyB7gsBWPvjyp56LHVu64Q6ok7kPqWf8NWaXa82/lGLjr3VrP4HH2xSczvMw5cf9kxCaxcwGh2XdTYP8BZqiooqWqCmnOkJjcO+xy8ra06SysnwSsFJP3z5UmoSopUCOoruJ5Y8OG5C6B6TYLkiJarxg7w13OR8rrZI5+o/kau2Rce9WCDPkyGmmYcdy13BSzyGjyyoDqTkkD+AV7aeusPUtjfhXFeGnkpRJVjJZdHDcgD3H2Vf8qx0qNdtB3lxh1CdpGFJUNzUho/ZST/ANwRVdzmxyifVru++qmYZjY52xPNbJLm+oN5dLojktTdpF2tq5srT0p9l9yKlmW2CCuQwAAH0Ee0kgDJTynzNeelrjqjSGlX7za7hHbalLC3GlshZVhRQDuIwDk+znOOas6clRLnaZ7duVJV3VtMxiOkbpEJYdSHOyV1UkoKjj4cjjJutONR7ELqLhbiym4F0LVHz63Y4/U9O0zzj2c89KYLGyOMjTnz9/796XeMZBiXSs8tpdYBBqnZWD2Fbt10utzlxbtq15XfFRnG4TLSENuR2VghUlfACUgE7c8k9OOq/Vj0W0WWbPhSmX4smK1abaptXJZT6zyiOqSSMEH9/wAaV3q5R2YzLl1flq7ylUp5hfD81XaKCO1V+ykJAPnwPGs7FjXbXd5bYabTtAwlCRtajtD/AEpHv/mTWE5DG7Grj333ar/A4MMwSyPojUD9IF3QG7nvs5Zp96MILkaNdLztyoNdzj/M64ccfQZ/EVmNXS25d9kdirc01hlB96UAJB+2fOt1qC6Q9NWRmFbl5aYSpEVeMKfdPDj5HuHRPx/hrlqlFSiT40riaiibDv1KcwTHHameKLzdcAMh9z1UUUUVOTyKipqKEK5arrJtEtMmMvaocEEZCgeoI8QR1FdHteoLRqa3pt02Oh9sezFW5tdYJ6lhw9R8ivvXLKlKig5SSDTUGKdGNk5t4LGfDsmbsvH2IPEHcV0RWg1wp6ZGnb82zIbVuS1KUYshs+fB+oNP5CdYybWIqrHaRL7btjPDjQJVt27ynds3Y/ax9+a5pD1dd4bQZEousjo28kOJHkoHFWvz3l4/sNtz7+6p/wDKbjngbm0lqnO8Pl8xsgkst0JbZHUFt/RP2fR/28xT9+vjTj6zuUzEJlPrPlwPqTTC56gtOmbeu3QmEMNHG6K25udfI6F9wdB8iftWGl6uu8xpTJlFpo9W2UhtJ+oSBnzpOpRUckk1wcXHHZiGfEpluDLnB87i8jjkB0/slW7rdZN3lKkyV7lHgADASB0AHQADoKp0UVPc4uNnVPKaKiiuUKaKKKEIooooQiiiihCKKKKEIooooQiiiivUL//Z"
+                alt="DZ Guild Bot"
+                src="data:image/jpeg;base64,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"
               />
             </div>
             <div class="brand-col">
               <div class="brand-row">
-                <span class="brand-title">ARIYAN GLORY PRO</span>
+                <span class="brand-title">DZ GUILD BOT</span>
                 <span class="vip-badge">VIP</span>
               </div>
               <div class="status-row">
@@ -2260,6 +2112,9 @@
             </div>
           </div>
           <div class="header-actions">
+            <button id="header-bin-btn" class="icon-btn" type="button" data-testid="header_bin_button" aria-label="Remove Existing Accounts">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+            </button>
             <button id="wakelock-toggle-btn" class="wakelock-pill" type="button" data-testid="wakelock_toggle_button" aria-label="Toggle CPU WakeLock">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
@@ -2269,7 +2124,7 @@
             <button id="settings-open-btn" class="icon-btn" type="button" data-testid="settings_button" aria-label="System Settings">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
           </div>
@@ -2355,14 +2210,14 @@
           </div>
 
           <div class="console-body">
-            <!-- A9X Reticle Watermark -->
+            <!-- DZ Reticle Watermark -->
             <div class="watermark-layer" aria-hidden="true">
               <svg class="watermark-reticle" viewBox="0 0 200 200">
                 <circle cx="100" cy="100" r="90" fill="none" stroke="#3ED6FF" stroke-width="2.5" />
                 <circle cx="100" cy="100" r="94" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-dasharray="220 380" />
                 <circle cx="100" cy="100" r="94" fill="none" stroke="#2EE6A7" stroke-width="2" stroke-linecap="round" stroke-dasharray="190 420" stroke-dashoffset="-280" />
               </svg>
-              <span class="watermark-text">A9X</span>
+              <span class="watermark-text">DZ</span>
             </div>
 
             <div id="console-empty" class="console-empty">
@@ -2381,10 +2236,10 @@
               <span>LATEST</span>
             </button>
 
-            <!-- Floating A9X Runtime Widget -->
+            <!-- Floating DZ Runtime Widget -->
             <div class="a9x-widget-wrap">
               <span id="a9x-ripple" class="a9x-ripple"></span>
-              <button id="a9x-widget-btn" class="a9x-btn" type="button" data-testid="a9x_floating_widget" aria-label="A9X Runtime Widget">
+              <button id="a9x-widget-btn" class="a9x-btn" type="button" data-testid="a9x_floating_widget" aria-label="DZ Runtime Widget">
                 <svg class="a9x-orbit-svg" viewBox="0 0 56 56">
                   <circle cx="28" cy="28" r="25" fill="none" stroke="currentColor" stroke-opacity="0.1" stroke-width="2.6" style="color: rgba(255,255,255,0.5);" />
                   <g class="a9x-orbit-outer">
@@ -2396,7 +2251,7 @@
                   </g>
                 </svg>
                 <span class="a9x-center">
-                  <span class="a9x-label">A9X</span>
+                  <span class="a9x-label">DZ</span>
                   <span class="a9x-dot"></span>
                 </span>
               </button>
@@ -2432,14 +2287,6 @@
             <span id="prompt-chip-text" class="prompt-chip-text"></span>
           </div>
           <div id="cmd-bar" class="cmd-bar">
-            <div id="history-col" class="history-col">
-              <button id="hist-prev-btn" class="hist-btn" type="button" aria-label="Previous Command">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="18 15 12 9 6 15"></polyline></svg>
-              </button>
-              <button id="hist-next-btn" class="hist-btn" type="button" aria-label="Next Command">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </button>
-            </div>
             <span class="cmd-prompt" aria-hidden="true">$</span>
             <textarea
               id="cmd-input"
@@ -2455,7 +2302,6 @@
           </div>
         </section>
       </main>
-
 
       <!-- SCREEN 2: SYSTEM SETTINGS -->
       <aside id="screen-settings" class="screen screen-settings" aria-hidden="true">
@@ -2521,35 +2367,10 @@
             </div>
           </div>
 
-          <!-- Maintenance & Recovery -->
-          <div class="settings-card" style="--card-accent: var(--cyan);">
-            <div class="settings-card-title">MAINTENANCE &amp; RECOVERY</div>
-            <button id="repair-btn" class="settings-action-btn" type="button" style="--act-accent: var(--cyan);" data-testid="repair_dependencies_button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
-              <span>Repair Dependencies &amp; Verify Self-Test</span>
-            </button>
-            <button id="settings-clear-logs-btn" class="settings-action-btn" type="button" style="--act-accent: var(--purple);" data-testid="settings_clear_logs_button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
-              <span>Clear Console Logs</span>
-            </button>
-            <button id="export-diag-btn" class="settings-action-btn" type="button" style="--act-accent: var(--green);" data-testid="export_diagnostics_button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              <span>Export Diagnostic Logs (.txt)</span>
-            </button>
-            <button id="backup-zip-btn" class="settings-action-btn" type="button" style="--act-accent: var(--cyan);" data-testid="backup_data_button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
-              <span>Backup Backend Data (.zip)</span>
-            </button>
-            <button id="reset-config-btn" class="settings-action-btn" type="button" style="--act-accent: var(--red);" data-testid="reset_config_button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-              <span>Reset App Configuration</span>
-            </button>
-          </div>
-
           <!-- About Application -->
           <div class="settings-card" style="--card-accent: var(--purple);">
             <div class="settings-card-title">ABOUT APPLICATION</div>
-            <div style="font-family: var(--font-display); font-size: 14px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(92deg, #F4F7FF 20%, #BCC9FF 70%, #83E9FF 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">ARIYAN GLORY PRO v1.0</div>
+            <div style="font-family: var(--font-display); font-size: 14px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(92deg, #F4F7FF 20%, #BCC9FF 70%, #83E9FF 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">DZ GUILD BOT v1.0</div>
             <div class="toggle-sub">Native Android controller embedding Python 3.11 via Chaquopy with interactive CLI bridging, Foreground Service WakeLock execution, and app-private team/settings persistence.</div>
           </div>
         </div>
@@ -2557,10 +2378,10 @@
     </div>
   </div>
 
-  <!-- A9X Telemetry Modal -->
+  <!-- DZ Telemetry Modal -->
   <div id="telemetry-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <div class="modal-title">A9X RUNTIME TELEMETRY</div>
+      <div class="modal-title">DZ RUNTIME TELEMETRY</div>
       <div class="modal-body">
         <div id="tm-status">Status: IDLE</div>
         <div id="tm-wakelock" style="color: var(--muted);">CPU WakeLock: OFF</div>
@@ -2578,25 +2399,10 @@
     </div>
   </div>
 
-  <!-- Reset Confirmation Modal -->
-  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-card" style="border-color: rgba(255, 92, 122, 0.45);">
-      <div class="modal-title" style="color: var(--red);">Reset App Configuration?</div>
-      <div class="modal-body" style="font-family: var(--font-sans); font-size: 12.5px; line-height: 19px; color: var(--text-2);">
-        This clears cached setup flags, UI preferences, and command history. Your saved backend teams and accounts in app-private storage will NOT be deleted.
-      </div>
-      <div class="modal-actions">
-        <button id="reset-cancel-btn" class="text-btn" type="button">CANCEL</button>
-        <button id="reset-confirm-btn" class="text-btn" style="color: var(--red); border-color: rgba(255, 92, 122, 0.45);" type="button">RESET</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Snackbar Toast -->
   <div id="toast-banner" class="toast-banner" role="status"></div>
 
   <script>
-
     (function () {
       const QUICK_COMMANDS = [
         { code: '1', label: '1 • SQUAD', accent: '#5EA2FF' },
@@ -2638,7 +2444,6 @@
 
       let currentScreen = 'console';
       let telemetryOpen = false;
-      let resetOpen = false;
       let toastTimer = null;
       let renderedLogCount = 0;
       let lastRenderedLogId = null;
@@ -2671,7 +2476,7 @@
       }
 
       function syncBackState() {
-        const canGoBack = telemetryOpen || resetOpen || currentScreen === 'settings';
+        const canGoBack = telemetryOpen || currentScreen === 'settings';
         if (hasNative && typeof window.AndroidNative.onUiNavState === 'function') {
           window.AndroidNative.onUiNavState(Boolean(canGoBack));
         }
@@ -2731,12 +2536,6 @@
       function setTelemetryOpen(open) {
         telemetryOpen = open;
         el('telemetry-modal').classList.toggle('visible', open);
-        syncBackState();
-      }
-
-      function setResetOpen(open) {
-        resetOpen = open;
-        el('reset-modal').classList.toggle('visible', open);
         syncBackState();
       }
 
@@ -2818,7 +2617,6 @@
         const isAnimated = status === 'RUNNING' || status === 'STARTING' || status === 'INSTALLING';
         const isTransition = isAnimated || status === 'STOPPING';
 
-        // Header
         el('header-sonar').classList.toggle('animated', isAnimated);
         el('header-dot').classList.toggle('animated', isAnimated);
         el('header-status-text').textContent = 'STATUS: ' + status;
@@ -2828,7 +2626,6 @@
         wakeBtn.classList.toggle('active', Boolean(state.isWakeLockHeld));
         el('wakelock-pill-text').textContent = state.isWakeLockHeld ? 'WAKE ON' : 'WAKE OFF';
 
-        // Telemetry Strip
         updateUptime();
         const logsCount = (state.logs || []).length;
         const teamsCount = state.dataSummary?.savedTeamsCount ?? 0;
@@ -2840,7 +2637,6 @@
           p.classList.toggle('enabled', quickEnabled);
         });
 
-        // Install Progress Card
         const prog = state.installProgress || {};
         const progCard = el('install-progress-card');
         progCard.classList.toggle('visible', Boolean(prog.active));
@@ -2851,7 +2647,6 @@
           el('install-detail').textContent = prog.detail || '';
         }
 
-        // Error Banner
         const errBanner = el('error-banner');
         const showErr = status === 'ERROR' && Boolean(state.lastError);
         errBanner.classList.toggle('visible', showErr);
@@ -2859,11 +2654,9 @@
           el('error-banner-text').textContent = state.lastError;
         }
 
-        // Floating A9X Widget
         el('a9x-ripple').classList.toggle('active', isTransition);
         el('a9x-widget-btn').classList.toggle('running', isTransition);
 
-        // Lifecycle Buttons
         const startEnabled = status === 'IDLE' || status === 'READY' || status === 'STOPPED' || status === 'ERROR';
         const stopEnabled = status === 'RUNNING' || status === 'STARTING';
         const restartEnabled = status === 'RUNNING' || status === 'ERROR';
@@ -2888,7 +2681,6 @@
         restartBtn.disabled = !restartEnabled;
         restartBtn.classList.toggle('enabled', restartEnabled);
 
-        // Command Input Bar
         const prompt = state.promptState || {};
         const sendEnabled = status === 'RUNNING' || (status === 'STARTING' && Boolean(prompt.awaitingInput));
         const showPrompt = Boolean(prompt.awaitingInput && (prompt.promptText || '').trim());
@@ -2908,14 +2700,11 @@
           expectingCmdSync = false;
         }
 
-        el('history-col').classList.toggle('visible', Boolean(state.settings?.hasHistory && sendEnabled));
-
         const canPressSend = sendEnabled && (cmdInput.value.length > 0 || Boolean(prompt.awaitingInput));
         const sendBtn = el('send-btn');
         sendBtn.disabled = !canPressSend;
         sendBtn.classList.toggle('enabled', canPressSend);
 
-        // Settings Screen
         const wakeSwitch = el('settings-wakelock-switch');
         wakeSwitch.classList.toggle('checked', Boolean(state.isWakeLockHeld));
         wakeSwitch.setAttribute('aria-checked', String(Boolean(state.isWakeLockHeld)));
@@ -2944,11 +2733,10 @@
         el('info-teams').textContent = `${ds.savedTeamsCount ?? 0} team file(s)`;
         el('info-mem').textContent = `${ds.freeStorageMb ?? 0} MB / ${ds.availableRamMb ?? 0} MB`;
 
-        // Dependencies list
         const depsWrap = el('dependencies-list');
         const deps = state.dependencies || [];
         if (deps.length === 0) {
-          depsWrap.innerHTML = '<div class="toggle-sub">Press Repair / Verify below or Start on Console to inspect packages.</div>';
+          depsWrap.innerHTML = '<div class="toggle-sub">Press Verify below or Start on Console to inspect packages.</div>';
         } else {
           depsWrap.innerHTML = deps.map((d, idx) => {
             const ok = Boolean(d.installed && d.importOk);
@@ -2965,10 +2753,6 @@
           }).join('');
         }
 
-        el('repair-btn').disabled = status === 'RUNNING' || status === 'STARTING' || status === 'INSTALLING';
-        el('reset-config-btn').disabled = status === 'INSTALLING' || status === 'STOPPING';
-
-        // Telemetry modal values
         el('tm-status').textContent = `Status: ${status}`;
         const tmWake = el('tm-wakelock');
         tmWake.textContent = `CPU WakeLock: ${state.isWakeLockHeld ? 'ACTIVE (Partial)' : 'OFF'}`;
@@ -2984,7 +2768,10 @@
         renderLogs();
       }
 
-      // Bind UI Events -> Kotlin/Python
+      el('header-bin-btn').addEventListener('click', () => {
+        callNative('removeExistingAccounts');
+        showToast('Existing accounts and teams removed.');
+      });
       el('wakelock-toggle-btn').addEventListener('click', () => callNative('toggleWakeLock'));
       el('settings-wakelock-switch').addEventListener('click', () => callNative('toggleWakeLock'));
       el('settings-open-btn').addEventListener('click', openSettings);
@@ -2992,10 +2779,6 @@
       el('error-repair-btn').addEventListener('click', () => callNative('repairDependencies'));
       el('copy-logs-btn').addEventListener('click', () => callNative('copyLogs'));
       el('clear-logs-btn').addEventListener('click', () => callNative('clearLogs'));
-      el('settings-clear-logs-btn').addEventListener('click', () => {
-        callNative('clearLogs');
-        if (hasNative) showToast('Console logs cleared.');
-      });
       el('jump-latest-btn').addEventListener('click', () => {
         const sc = el('console-scroll');
         sc.scrollTop = sc.scrollHeight;
@@ -3026,7 +2809,11 @@
       function dispatchCommand() {
         if (el('send-btn').disabled) return;
         expectingCmdSync = true;
-        callNative('sendCommand', cmdInput.value);
+        const val = cmdInput.value;
+        callNative('sendCommand', val);
+        cmdInput.value = '';
+        el('send-btn').disabled = true;
+        el('send-btn').classList.remove('enabled');
       }
       cmdInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -3035,14 +2822,6 @@
         }
       });
       el('send-btn').addEventListener('click', dispatchCommand);
-      el('hist-prev-btn').addEventListener('click', () => {
-        expectingCmdSync = true;
-        callNative('historyPrev');
-      });
-      el('hist-next-btn').addEventListener('click', () => {
-        expectingCmdSync = true;
-        callNative('historyNext');
-      });
 
       el('settings-autoscroll-switch').addEventListener('click', () => {
         callNative('setAutoScroll', !(state.settings?.autoScrollConsole ?? true));
@@ -3050,20 +2829,7 @@
       el('settings-persist-switch').addEventListener('click', () => {
         callNative('setPersistLogs', !(state.settings?.persistRuntimeLogs ?? true));
       });
-      el('repair-btn').addEventListener('click', () => callNative('repairDependencies'));
-      el('export-diag-btn').addEventListener('click', () => callNative('exportDiagnostics'));
-      el('backup-zip-btn').addEventListener('click', () => callNative('exportBackup'));
-      el('reset-config-btn').addEventListener('click', () => setResetOpen(true));
-      el('reset-cancel-btn').addEventListener('click', () => setResetOpen(false));
-      el('reset-confirm-btn').addEventListener('click', () => {
-        setResetOpen(false);
-        callNative('resetConfiguration');
-      });
-      el('reset-modal').addEventListener('click', (e) => {
-        if (e.target === el('reset-modal')) setResetOpen(false);
-      });
 
-      // Native -> WebView Bridge Hooks
       window.__onNativeState = function (nextState) {
         if (!nextState) return;
         state = Object.assign({}, state, nextState);
@@ -3080,7 +2846,6 @@
       };
 
       window.__handleBackPress = function () {
-        if (resetOpen) { setResetOpen(false); return true; }
         if (telemetryOpen) { setTelemetryOpen(false); return true; }
         if (currentScreen === 'settings') { closeSettings(); return true; }
         return false;

@@ -1,11 +1,11 @@
 <resources>
-    <string name="app_name">Ariyan Glory Pro</string>
-    <string name="header_title">ARIYAN GLORY PRO</string>
+    <string name="app_name">DZ Guild Bot</string>
+    <string name="header_title">DZ GUILD BOT</string>
     <string name="vip_badge">VIP</string>
     <string name="live_console_title">LIVE CONSOLE</string>
     <string name="command_placeholder">Enter command...</string>
     <string name="notification_channel_name">Backend Runtime</string>
-    <string name="notification_title">ARIYAN GLORY PRO</string>
+    <string name="notification_title">DZ GUILD BOT</string>
     <string name="notification_text">Backend is running</string>
     <string name="action_stop">STOP</string>
     <string name="action_start">START</string>

@@ -148,12 +148,7 @@ class BackendController(
       }
 
       if (backendRepository.isLowMemory()) {
-        val ramMb = backendRepository.getAvailableRamMb()
-        logManager.append(
-          LogLevel.WARNING,
-          "Low memory condition detected ($ramMb MB available); trimming caches before launch.",
-          "controller",
-        )
+        // Suppress low memory terminal warning as requested
       }
 
       val settings = settingsRepository.getSnapshot()
@@ -350,6 +345,16 @@ class BackendController(
     )
   }
 
+  suspend fun removeExistingAccounts() {
+    if (_status.value == BackendStatus.RUNNING || _status.value == BackendStatus.STARTING) {
+      stopBackend()
+    }
+    val count = withContext(ioDispatcher) { backendRepository.removeExistingAccounts() }
+    refreshDataSummary()
+    logManager.clear()
+    logManager.append(LogLevel.SUCCESS, "Cleared all existing accounts and saved teams ($count files removed).", "system")
+  }
+
   suspend fun setAutoScroll(enabled: Boolean) {
     settingsRepository.setAutoScrollConsole(enabled)
   }
@@ -376,12 +381,7 @@ class BackendController(
     }
 
   fun onLowMemoryTrim(level: Int) {
-    val ramMb = backendRepository.getAvailableRamMb()
-    logManager.append(
-      LogLevel.WARNING,
-      "System memory trim signal (level=$level, freeRam=${ramMb} MB).",
-      "system",
-    )
+    // Suppressed per user request
   }
 
   fun toggleWakeLock(): Boolean {
