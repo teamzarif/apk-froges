@@ -23,12 +23,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     ndk {
-      val includeArm32 = (project.findProperty("includeArm32") as? String)?.toBoolean() == true
-      if (includeArm32) {
-        abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-      } else {
-        abiFilters += listOf("arm64-v8a", "x86_64")
-      }
+      abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
   }
 

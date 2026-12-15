@@ -2695,10 +2695,6 @@
         const cmdInput = el('cmd-input');
         cmdInput.disabled = !sendEnabled;
         cmdInput.placeholder = sendEnabled ? 'Enter command...' : 'Start backend to send commands...';
-        if (expectingCmdSync && typeof state.commandInput === 'string') {
-          cmdInput.value = state.commandInput;
-          expectingCmdSync = false;
-        }
 
         const canPressSend = sendEnabled && (cmdInput.value.length > 0 || Boolean(prompt.awaitingInput));
         const sendBtn = el('send-btn');
@@ -2808,9 +2804,9 @@
       });
       function dispatchCommand() {
         if (el('send-btn').disabled) return;
-        expectingCmdSync = true;
         const val = cmdInput.value;
         callNative('sendCommand', val);
+        callNative('onCommandInputChange', '');
         cmdInput.value = '';
         el('send-btn').disabled = true;
         el('send-btn').classList.remove('enabled');
