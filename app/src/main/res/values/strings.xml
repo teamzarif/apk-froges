@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Ariyan Glory Pro</string>
+    <string name="header_title">ARIYAN GLORY PRO</string>
+    <string name="vip_badge">VIP</string>
+    <string name="live_console_title">LIVE CONSOLE</string>
+    <string name="command_placeholder">Enter command...</string>
+    <string name="notification_channel_name">Backend Runtime</string>
+    <string name="notification_title">ARIYAN GLORY PRO</string>
+    <string name="notification_text">Backend is running</string>
+    <string name="action_stop">STOP</string>
+    <string name="action_start">START</string>
+    <string name="action_restart">RESTART</string>
+    <string name="settings_title">SYSTEM SETTINGS</string>
+    <string name="wakelock_on">WAKE ON</string>
+    <string name="wakelock_off">WAKE OFF</string>
+    <string name="wakelock_acquire">ACQUIRE WAKE</string>
+    <string name="wakelock_release">RELEASE WAKE</string>
+</resources>
