@@ -781,13 +781,34 @@ def _apply_ob56_runtime_patches(br_mod):
             if callable(orig_mreg) and not getattr(orig_mreg, "_ob56_wrapped", False):
                 def _smart_major_register(self, release_v, access_token, open_id, nick, game_version, login_url, lang):
                     cand = type(self)._active_release_override or release_v
-                    if orig_mreg(self, cand, access_token, open_id, nick, game_version, login_url, lang):
-                        return True
                     alt = "OB55" if cand != "OB55" else "OB56"
-                    if orig_mreg(self, alt, access_token, open_id, nick, game_version, login_url, lang):
-                        type(self)._active_release_override = alt
-                        _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                        return True
+                    reg_hint = "IND" if str(lang).lower() == "hi" else "BD"
+                    alt_gv = "1.134.21" if reg_hint == "IND" else "1.132.21"
+
+                    # Mute PROGRESS_HOOK during fallback probes so transient OB56 500s do not flash as red errors
+                    saved_hook = type(self).PROGRESS_HOOK
+                    type(self).PROGRESS_HOOK = None
+                    try:
+                        if orig_mreg(self, cand, access_token, open_id, nick, game_version, login_url, lang):
+                            type(self)._active_release_override = cand
+                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = cand
+                            return True
+                        if orig_mreg(self, alt, access_token, open_id, nick, game_version, login_url, lang):
+                            type(self)._active_release_override = alt
+                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                            return True
+                        if game_version != alt_gv and orig_mreg(self, alt, access_token, open_id, nick, alt_gv, login_url, lang):
+                            type(self)._active_release_override = alt
+                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                            return True
+                    finally:
+                        type(self).PROGRESS_HOOK = saved_hook
+
+                    if saved_hook:
+                        try:
+                            saved_hook("MajorRegister failed on both OB56 and OB55 — retrying...")
+                        except Exception:
+                            pass
                     return False
                 _smart_major_register._ob56_wrapped = True
                 gc_cls.major_register = _smart_major_register
@@ -796,15 +817,22 @@ def _apply_ob56_runtime_patches(br_mod):
             if callable(orig_mlog) and not getattr(orig_mlog, "_ob56_wrapped", False):
                 def _smart_major_login(self, payload, login_url, release_version, retries=3):
                     cand = type(self)._active_release_override or release_version
-                    res = orig_mlog(self, payload, login_url, cand, retries=1)
-                    if res is not None:
-                        return res
                     alt = "OB55" if cand != "OB55" else "OB56"
-                    res2 = orig_mlog(self, payload, login_url, alt, retries=max(1, retries - 1))
-                    if res2 is not None:
-                        type(self)._active_release_override = alt
-                        _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                        return res2
+                    saved_hook = type(self).PROGRESS_HOOK
+                    type(self).PROGRESS_HOOK = None
+                    try:
+                        res = orig_mlog(self, payload, login_url, cand, retries=1)
+                        if res is not None:
+                            type(self)._active_release_override = cand
+                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = cand
+                            return res
+                        res2 = orig_mlog(self, payload, login_url, alt, retries=max(1, retries - 1))
+                        if res2 is not None:
+                            type(self)._active_release_override = alt
+                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                            return res2
+                    finally:
+                        type(self).PROGRESS_HOOK = saved_hook
                     return orig_mlog(self, payload, login_url, cand, retries=1)
                 _smart_major_login._ob56_wrapped = True
                 gc_cls.major_login = _smart_major_login
