@@ -710,6 +710,65 @@ def _apply_ob56_runtime_patches(br_mod):
             gg.Config.APP_VERSION = _OB56_APP_VERSION
             gg.Config.TIMEOUT = 10
 
+        acc_gen_cls = getattr(gg, "AccountGenerator", None)
+        if acc_gen_cls is not None:
+            orig_create_one = getattr(acc_gen_cls, "create_one", None)
+            if callable(orig_create_one) and not getattr(orig_create_one, "_ob56_wrapped", False):
+                def _random_device_profile():
+                    brands = [
+                        ("Samsung", ["SM-S911B", "SM-G998B", "SM-A546B", "SM-M336B", "SM-E135F"]),
+                        ("Xiaomi", ["22101316C", "M2102K1G", "23127PN0CC", "2201123C"]),
+                        ("OPPO", ["CPH2451", "CPH2389", "CPH2573"]),
+                        ("VIVO", ["V2227A", "V2183A", "V2309A"]),
+                        ("Realme", ["RMX3708", "RMX3561", "RMX3370"])
+                    ]
+                    brand, models = random.choice(brands)
+                    model = random.choice(models)
+                    rand_uuid = f"{random.randint(1000,9999):04x}{random.randint(1000,9999):04x}-{random.randint(1000,9999):04x}-{random.randint(1000,9999):04x}-{random.randint(100000,999999):06x}{random.randint(10000,99999):05x}"
+                    gpu_list = ["Adreno (TM) 740", "Adreno (TM) 650", "Mali-G710 MC10", "Mali-G52", "Adreno (TM) 610"]
+                    ip_octets = [random.randint(103, 115), random.randint(10, 250), random.randint(10, 250), random.randint(10, 250)]
+                    return {
+                        "unique_device_id": f"{brand}|{rand_uuid}",
+                        "brand": brand,
+                        "model": model,
+                        "gpu_renderer": random.choice(gpu_list),
+                        "system_software": f"Android OS {random.choice([12, 13, 14])} / API-{random.choice([31, 33, 34])}",
+                        "screen_width": random.choice([2400, 2340, 1920, 1672]),
+                        "screen_height": random.choice([1080, 1080, 1080, 750]),
+                        "screen_dpi": str(random.choice([320, 380, 420, 480])),
+                        "memory": random.randint(4096, 12288),
+                        "processor_details": f"ARMv8 VFPv3 NEON | {random.randint(2000, 3200)} | {random.choice([8, 10])}",
+                        "client_ip": f"{ip_octets[0]}.{ip_octets[1]}.{ip_octets[2]}.{ip_octets[3]}"
+                    }
+
+                @classmethod
+                def _smart_create_one(cls, region="BD", prefix="DZ", output_filename=None, active_mode=True):
+                    for attempt in range(3):
+                        try:
+                            dev = _random_device_profile()
+                            if hasattr(gg, "load_devices") and hasattr(gg, "save_devices"):
+                                try:
+                                    devs = gg.load_devices() or {}
+                                    test_key = str(random.randint(1000000000, 9999999999))
+                                    devs[test_key] = dev
+                                    gg.save_devices(devs)
+                                except Exception:
+                                    pass
+                            acc = orig_create_one(region=region, prefix=prefix, output_filename=output_filename, active_mode=active_mode)
+                            if acc and isinstance(acc, dict):
+                                st = str(acc.get("status", "ACTIVE")).upper()
+                                if "BANNED" not in st and "SUSPEND" not in st:
+                                    acc["status"] = "ACTIVE"
+                                    return acc
+                        except Exception as exc:
+                            if attempt == 2:
+                                raise exc
+                        time.sleep(1.0)
+                    return None
+
+                _smart_create_one._ob56_wrapped = True
+                acc_gen_cls.create_one = _smart_create_one
+
         orig_fetch_vc = getattr(gg, "fetch_version_config", None)
         if callable(orig_fetch_vc) and not getattr(orig_fetch_vc, "_ob56_wrapped", False):
             ver_cache = getattr(gg, "_VERSION_CONFIG_CACHE", {})
@@ -823,17 +882,24 @@ def _apply_ob56_runtime_patches(br_mod):
                     alt = "OB55" if cand != "OB55" else "OB56"
                     saved_hook = type(self).PROGRESS_HOOK
                     type(self).PROGRESS_HOOK = None
+                    fallback_urls = [
+                        login_url,
+                        "https://loginbp.ppmainecoonghj.com/",
+                        "https://loginbp.freefiremobile.com/",
+                        "https://clientbp.ppmainecoonghj.com/"
+                    ]
+                    seen_urls = set()
                     try:
-                        res = orig_mlog(self, payload, login_url, cand, retries=1)
-                        if res is not None:
-                            type(self)._active_release_override = cand
-                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = cand
-                            return res
-                        res2 = orig_mlog(self, payload, login_url, alt, retries=max(1, retries - 1))
-                        if res2 is not None:
-                            type(self)._active_release_override = alt
-                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                            return res2
+                        for l_url in fallback_urls:
+                            if not l_url or l_url in seen_urls:
+                                continue
+                            seen_urls.add(l_url)
+                            for rel_cand in (cand, alt):
+                                res = orig_mlog(self, payload, l_url, rel_cand, retries=1)
+                                if res is not None:
+                                    type(self)._active_release_override = rel_cand
+                                    _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = rel_cand
+                                    return res
                     finally:
                         type(self).PROGRESS_HOOK = saved_hook
                     return orig_mlog(self, payload, login_url, cand, retries=1)
