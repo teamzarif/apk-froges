@@ -12,7 +12,7 @@ import java.security.MessageDigest
  */
 object VaultSecurityGuard {
 
-  private const val EXPECTED_PKG = "com.aistudio.dzguildbot.x9k4m"
+  private const val EXPECTED_PKG = "com.aistudio.ariyanglorypro.x9k4m"
 
   private val M1 = byteArrayOf(
     0xdc.toByte(), 0xd0.toByte(), 0xb1.toByte(), 0xed.toByte(), 0x0b.toByte(), 0x6d.toByte(), 0x25.toByte(), 0xda.toByte(),

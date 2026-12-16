@@ -194,6 +194,7 @@ class BackendController(
       try {
         val info = runtimeManager.initializeRuntime()
         _runtimeInfo.value = info
+        wakeLockManager.acquire()
         serviceController.startForeground("Starting Python backend...")
 
         val workDir = backendRepository.backendDir.absolutePath

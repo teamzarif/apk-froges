@@ -47,7 +47,7 @@ class BackendForegroundService : Service() {
         val held = controller?.toggleWakeLock() ?: false
         val baseStatus = lastStatusText.ifBlank { getString(R.string.notification_text) }
         postForeground(baseStatus, held)
-        return START_NOT_STICKY
+        return START_STICKY
       }
       ACTION_STOP_SERVICE_ONLY -> {
         controller?.releaseWakeLock()
@@ -65,9 +65,25 @@ class BackendForegroundService : Service() {
             controller?.isWakeLockHeld?.value ?: false
           }
         postForeground(statusText, held)
-        return START_NOT_STICKY
+        return START_STICKY
       }
     }
+  }
+
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    val app = application as? DzGuildApplication
+    val controller = app?.container?.backendController
+    val status = controller?.status?.value
+    val wakeHeld = controller?.isWakeLockHeld?.value == true
+    val isActive =
+      status == com.example.backend.BackendStatus.RUNNING ||
+        status == com.example.backend.BackendStatus.STARTING ||
+        wakeHeld
+    if (isActive) {
+      val statusText = lastStatusText.ifBlank { getString(R.string.notification_text) }
+      postForeground(statusText, wakeHeld)
+    }
+    super.onTaskRemoved(rootIntent)
   }
 
   private fun postForeground(statusText: String, wakeLockHeld: Boolean) {
@@ -139,6 +155,8 @@ class BackendForegroundService : Service() {
       .setSmallIcon(R.mipmap.ic_launcher)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
+      .setCategory(NotificationCompat.CATEGORY_SERVICE)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setContentIntent(contentPendingIntent)
       .addAction(wakeActionIcon, wakeActionLabel, wakePendingIntent)
       .addAction(android.R.drawable.ic_media_pause, getString(R.string.action_stop), stopPendingIntent)

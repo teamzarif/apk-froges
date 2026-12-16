@@ -5,10 +5,14 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -56,6 +60,7 @@ class MainActivity : ComponentActivity() {
   private var pageLoaded = false
   private var latestTopInsetDp = 0f
   private var latestBottomInsetDp = 0f
+  private var batteryPromptedThisSession = false
 
   private val backPressedCallback =
     object : OnBackPressedCallback(false) {
@@ -68,6 +73,7 @@ class MainActivity : ComponentActivity() {
 
   private val notificationPermissionLauncher =
     registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+      requestBatteryOptimizationExemptionIfNeeded()
       viewModel.onStartClicked()
     }
 
@@ -370,7 +376,28 @@ class MainActivity : ComponentActivity() {
         return
       }
     }
+    requestBatteryOptimizationExemptionIfNeeded()
     viewModel.onStartClicked()
+  }
+
+  @SuppressLint("BatteryLife")
+  private fun requestBatteryOptimizationExemptionIfNeeded() {
+    if (batteryPromptedThisSession) return
+    batteryPromptedThisSession = true
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      try {
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+          val intent =
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+              data = Uri.parse("package:$packageName")
+            }
+          startActivity(intent)
+        }
+      } catch (_: Exception) {
+        // Ignore on devices without standard battery optimization dialog
+      }
+    }
   }
 
   override fun onDestroy() {

@@ -170,7 +170,7 @@ install_android_subprocess_guards()
 # -------------------- 7-Layer Encrypted Vault Engine --------------------
 VAULT_FILENAME = "nexus_vault.agp"
 VAULT_MAGIC = b"AGP7VLT\x00"
-VAULT_PKG_BIND = b"AGP7|com.aistudio.dzguildbot.x9k4m|NEXUS_VAULT_ROOT"
+VAULT_PKG_BIND = b"AGP7|com.aistudio.ariyanglorypro.x9k4m|NEXUS_VAULT_ROOT"
 
 _PY_MASK1 = (187, 181, 159, 118, 219, 39, 222, 221, 212, 173, 195, 252, 59, 12, 122, 231, 81, 185, 172, 74, 209, 176, 14, 121, 113, 101, 168, 128, 32, 31, 242, 215)
 _PY_MASK2 = (76, 157, 237, 50, 227, 138, 15, 46, 28, 131, 172, 16, 233, 5, 142, 163, 147, 157, 172, 125, 108, 246, 64, 59, 68, 75, 188, 181, 198, 22, 0, 238)
