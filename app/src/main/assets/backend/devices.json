@@ -1,0 +1,15 @@
+{
+  "8575987173": {
+    "unique_device_id": "Google|a0f70b87-a633-435c-9748-ae9de9862884",
+    "brand": "Samsung",
+    "model": "SM-E135F",
+    "gpu_renderer": "Mali-G52",
+    "system_software": "Android OS 14 / API-34",
+    "screen_width": 1672,
+    "screen_height": 750,
+    "screen_dpi": "338",
+    "memory": 3702,
+    "processor_details": "ARMv7 VFPv3 NEON | 2002 | 8",
+    "client_ip": "103.15.162.79"
+  }
+}

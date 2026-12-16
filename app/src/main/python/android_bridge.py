@@ -648,6 +648,333 @@ def _sleep_cancellable(seconds):
         time.sleep(min(0.25, rem))
 
 
+_OB56_APP_VERSION = "1.135.1"
+_OB56_GAME_VERSION = "1.135.3"
+_OB56_VERSION_CODE = "2019121351"
+_OB56_DEFAULT_MAPS = [
+    {1: 3, 2: 395},
+    {1: 4, 2: 392},
+    {1: 5, 2: 192},
+    {1: 29, 2: 204},
+    {1: 22, 2: 120},
+    {1: 14, 2: 175},
+    {1: 21},
+]
+_OB55_DEFAULT_MAPS = [
+    {1: 3, 2: 394},
+    {1: 4, 2: 391},
+    {1: 5, 2: 192},
+    {1: 29, 2: 204},
+    {1: 22, 2: 120},
+    {1: 14, 2: 175},
+    {1: 21},
+]
+_LIVE_NEGOTIATED_RELEASE = {}   # region/host -> "OB56" or "OB55"
+
+
+def _parse_ob_map_resources(astc_str):
+    """Build protobuf map-resource list dynamically from ver.php remote_option_version_astc."""
+    if not astc_str:
+        return [dict(m) for m in _OB56_DEFAULT_MAPS]
+    kv = {}
+    for part in str(astc_str).split("|"):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            k = k.strip().lower()
+            v = v.strip()
+            if v.isdigit():
+                kv[k] = int(v)
+    return [
+        {1: 3, 2: kv.get("optionalmapres", 395)},
+        {1: 4, 2: kv.get("optionalmap1res", 392)},
+        {1: 5, 2: kv.get("optionalmap2res", 192)},
+        {1: 29, 2: kv.get("optionalmapponyres", 204)},
+        {1: 22, 2: kv.get("optionalmaphippores", 120)},
+        {1: 14, 2: kv.get("optionalmap4res", 175)},
+        {1: 21},
+    ]
+
+
+def _apply_ob56_runtime_patches(br_mod):
+    """Upgrade in-memory br_engine & guest_generator to OB56 (1.135.1/1.135.3) with live OB56<->OB55 auto-negotiation."""
+    if getattr(br_mod, "_ob56_patched", False):
+        return br_mod
+
+    gg = sys.modules.get("guest_generator")
+    if gg is not None:
+        if hasattr(gg, "Config"):
+            gg.Config.GAME_VERSION = _OB56_GAME_VERSION
+            gg.Config.APP_VERSION = _OB56_APP_VERSION
+            gg.Config.TIMEOUT = 10
+
+        orig_fetch_vc = getattr(gg, "fetch_version_config", None)
+        if callable(orig_fetch_vc) and not getattr(orig_fetch_vc, "_ob56_wrapped", False):
+            ver_cache = getattr(gg, "_VERSION_CONFIG_CACHE", {})
+            sign_cache = getattr(gg, "_VERCFG_SIGN_CACHE", {})
+
+            def _ob56_fetch_version_config(region="BD", session=None):
+                import urllib3
+                urllib3.disable_warnings()
+                import requests as _req
+                reg = str(region or "BD").upper()
+                neg_rel = _LIVE_NEGOTIATED_RELEASE.get(reg)
+                if reg in ver_cache and not neg_rel:
+                    return ver_cache[reg]
+                app_ver = _OB56_APP_VERSION
+                if hasattr(gg, "Config") and hasattr(gg.Config, "REGION_LANG"):
+                    lang = gg.Config.REGION_LANG.get(reg, "en")
+                else:
+                    lang = "en"
+                url = (
+                    f"https://version.ggwhitehawk.com/live/ver.php?version={app_ver}"
+                    f"&lang={lang}&device=android&channel=android&appstore=googleplay"
+                    f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
+                )
+                s = session or _req.Session()
+                rel_out = "OB56"
+                rv_out = _OB56_GAME_VERSION
+                su_out = "https://loginbp.ppmainecoonghj.com/"
+                gop_out = "https://ffmconnect.ppmainecoonghj.com"
+                try:
+                    r = s.get(url, timeout=8, verify=False)
+                    if r.status_code == 200:
+                        j = r.json()
+                        su_out = j.get("server_url") or su_out
+                        rv_out = j.get("remote_version") or rv_out
+                        rel_out = j.get("latest_release_version") or rel_out
+                        gops = [u.strip() for u in str(j.get("gop_url", "")).split(";") if u.strip()]
+                        if gops:
+                            gop_out = gops[0]
+                        if j.get("vercfg_sign"):
+                            sign_cache[reg] = str(j["vercfg_sign"])
+                            if hasattr(br_mod, "_VERCFG_SIGN_CACHE"):
+                                br_mod._VERCFG_SIGN_CACHE[reg] = str(j["vercfg_sign"])
+                        if j.get("remote_option_version_astc"):
+                            br_mod._OB56_PARSED_MAPS = _parse_ob_map_resources(j["remote_option_version_astc"])
+                            br_mod.OB55_MAP_RESOURCES = list(br_mod._OB56_PARSED_MAPS)
+                except Exception:
+                    pass
+                if neg_rel == "OB55":
+                    rel_out = "OB55"
+                    rv_out = "1.134.21" if reg == "IND" else "1.132.21"
+                res = (rel_out, rv_out, su_out, gop_out, app_ver)
+                ver_cache[reg] = res
+                return res
+
+            _ob56_fetch_version_config._ob56_wrapped = True
+            gg.fetch_version_config = _ob56_fetch_version_config
+
+        gc_cls = getattr(gg, "GarenaClient", None)
+        if gc_cls is not None:
+            gc_cls._active_release_override = None
+            orig_base_gap = getattr(gc_cls, "_base_gap", None)
+            if callable(orig_base_gap):
+                @classmethod
+                def _tuned_base_gap(cls):
+                    try:
+                        return float(os.environ.get("GARENA_QUOTA_GAP") or 6.0)
+                    except Exception:
+                        return 6.0
+                gc_cls._base_gap = _tuned_base_gap
+
+            orig_mreg = getattr(gc_cls, "major_register", None)
+            if callable(orig_mreg) and not getattr(orig_mreg, "_ob56_wrapped", False):
+                def _smart_major_register(self, release_v, access_token, open_id, nick, game_version, login_url, lang):
+                    cand = type(self)._active_release_override or release_v
+                    if orig_mreg(self, cand, access_token, open_id, nick, game_version, login_url, lang):
+                        return True
+                    alt = "OB55" if cand != "OB55" else "OB56"
+                    if orig_mreg(self, alt, access_token, open_id, nick, game_version, login_url, lang):
+                        type(self)._active_release_override = alt
+                        _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                        return True
+                    return False
+                _smart_major_register._ob56_wrapped = True
+                gc_cls.major_register = _smart_major_register
+
+            orig_mlog = getattr(gc_cls, "major_login", None)
+            if callable(orig_mlog) and not getattr(orig_mlog, "_ob56_wrapped", False):
+                def _smart_major_login(self, payload, login_url, release_version, retries=3):
+                    cand = type(self)._active_release_override or release_version
+                    res = orig_mlog(self, payload, login_url, cand, retries=1)
+                    if res is not None:
+                        return res
+                    alt = "OB55" if cand != "OB55" else "OB56"
+                    res2 = orig_mlog(self, payload, login_url, alt, retries=max(1, retries - 1))
+                    if res2 is not None:
+                        type(self)._active_release_override = alt
+                        _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                        return res2
+                    return orig_mlog(self, payload, login_url, cand, retries=1)
+                _smart_major_login._ob56_wrapped = True
+                gc_cls.major_login = _smart_major_login
+
+            for mname in ("choose_region", "get_login_data"):
+                orig_fn = getattr(gc_cls, mname, None)
+                if callable(orig_fn) and not getattr(orig_fn, "_ob56_wrapped", False):
+                    def _make_rel_wrapper(fn):
+                        def _wrapped(self, a, b, c, release_version):
+                            rel = type(self)._active_release_override or release_version
+                            res = fn(self, a, b, c, rel)
+                            if res:
+                                return res
+                            alt = "OB55" if rel != "OB55" else "OB56"
+                            res2 = fn(self, a, b, c, alt)
+                            if res2:
+                                type(self)._active_release_override = alt
+                            return res2
+                        _wrapped._ob56_wrapped = True
+                        return _wrapped
+                    setattr(gc_cls, mname, _make_rel_wrapper(orig_fn))
+
+            orig_newbie = getattr(gc_cls, "choose_newbie_choice", None)
+            if callable(orig_newbie) and not getattr(orig_newbie, "_ob56_wrapped", False):
+                def _smart_newbie(self, access_token, jwt_token, login_url, release_version):
+                    rel = type(self)._active_release_override or release_version
+                    if orig_newbie(self, access_token, jwt_token, login_url, rel):
+                        return True
+                    alt = "OB55" if rel != "OB55" else "OB56"
+                    return orig_newbie(self, access_token, jwt_token, login_url, alt)
+                _smart_newbie._ob56_wrapped = True
+                gc_cls.choose_newbie_choice = _smart_newbie
+
+    # Update br_engine REGION_PROFILES & live OB56 config
+    profiles = getattr(br_mod, "REGION_PROFILES", None)
+    if isinstance(profiles, dict):
+        for reg_key, prof in profiles.items():
+            if isinstance(prof, dict):
+                prof["default_client_version"] = _OB56_GAME_VERSION
+                prof["client_version_code"] = _OB56_VERSION_CODE
+
+    br_mod._OB56_PARSED_MAPS = [dict(m) for m in _OB56_DEFAULT_MAPS]
+    br_mod.OB55_MAP_RESOURCES = list(br_mod._OB56_PARSED_MAPS)
+
+    orig_get_app_ver = getattr(br_mod, "get_app_version", None)
+    if callable(orig_get_app_ver) and not getattr(orig_get_app_ver, "_ob56_wrapped", False):
+        def _ob56_get_app_version(region="ID"):
+            try:
+                v = orig_get_app_ver(region)
+                if v and tuple(int(p) for p in v.split(".")[:2]) >= (1, 135):
+                    return v
+            except Exception:
+                pass
+            return _OB56_APP_VERSION
+        _ob56_get_app_version._ob56_wrapped = True
+        br_mod.get_app_version = _ob56_get_app_version
+
+    orig_vc = getattr(br_mod, "version_config", None)
+    if callable(orig_vc) and not getattr(orig_vc, "_ob56_wrapped", False):
+        async def _ob56_version_config(region="ID"):
+            reg = str(region or "BD").upper()
+            res = await orig_vc(reg)
+            rel, rv, su, gop_1, app_ver = res
+            neg = _LIVE_NEGOTIATED_RELEASE.get(reg) or _LIVE_NEGOTIATED_RELEASE.get("DEFAULT")
+            # Ensure remote_option_version_astc is parsed when available
+            try:
+                lang = getattr(br_mod, "REGION_LANG", {}).get(reg, "en")
+                vurl = (
+                    f"https://version.ggwhitehawk.com/live/ver.php?version={_OB56_APP_VERSION}"
+                    f"&lang={lang}&device=android&channel=android&appstore=googleplay"
+                    f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
+                )
+                r2 = await asyncio.to_thread(br_mod.requests.get, vurl, timeout=8, verify=False)
+                if r2.status_code == 200:
+                    j2 = r2.json()
+                    if j2.get("remote_version"):
+                        rv = str(j2["remote_version"])
+                    if j2.get("latest_release_version"):
+                        rel = str(j2["latest_release_version"])
+                    if j2.get("server_url"):
+                        su = str(j2["server_url"])
+                    if j2.get("vercfg_sign") and hasattr(br_mod, "_VERCFG_SIGN_CACHE"):
+                        br_mod._VERCFG_SIGN_CACHE[reg] = str(j2["vercfg_sign"])
+                    if j2.get("remote_option_version_astc"):
+                        br_mod._OB56_PARSED_MAPS = _parse_ob_map_resources(j2["remote_option_version_astc"])
+            except Exception:
+                pass
+            if neg == "OB55":
+                rel = "OB55"
+                rv = "1.134.21" if reg == "IND" else "1.132.21"
+                br_mod.OB55_MAP_RESOURCES = [dict(m) for m in _OB55_DEFAULT_MAPS]
+            else:
+                br_mod.OB55_MAP_RESOURCES = list(getattr(br_mod, "_OB56_PARSED_MAPS", _OB56_DEFAULT_MAPS))
+            return (rel, rv, su, gop_1, app_ver or _OB56_APP_VERSION)
+        _ob56_version_config._ob56_wrapped = True
+        br_mod.version_config = _ob56_version_config
+
+    orig_send_ml = getattr(br_mod, "send_majorlogin", None)
+    if callable(orig_send_ml) and not getattr(orig_send_ml, "_ob56_wrapped", False):
+        async def _smart_send_majorlogin(data, release_version, server_url):
+            cand = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT") or release_version
+            m = await orig_send_ml(data, cand, server_url)
+            if m is not None:
+                return m
+            alt = "OB55" if cand != "OB55" else "OB56"
+            m2 = await orig_send_ml(data, alt, server_url)
+            if m2 is not None and m2 != "BANNED":
+                _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                if alt == "OB55":
+                    br_mod.OB55_MAP_RESOURCES = [dict(x) for x in _OB55_DEFAULT_MAPS]
+                else:
+                    br_mod.OB55_MAP_RESOURCES = list(getattr(br_mod, "_OB56_PARSED_MAPS", _OB56_DEFAULT_MAPS))
+                return m2
+            return m2
+        _smart_send_majorlogin._ob56_wrapped = True
+        br_mod.send_majorlogin = _smart_send_majorlogin
+
+    orig_send_cr = getattr(br_mod, "send_choose_region", None)
+    if callable(orig_send_cr) and not getattr(orig_send_cr, "_ob56_wrapped", False):
+        async def _smart_send_choose_region(region, jwt_token, server_url, release_version):
+            rel = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT") or release_version
+            if await orig_send_cr(region, jwt_token, server_url, rel):
+                return True
+            alt = "OB55" if rel != "OB55" else "OB56"
+            if await orig_send_cr(region, jwt_token, server_url, alt):
+                _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+                return True
+            return False
+        _smart_send_choose_region._ob56_wrapped = True
+        br_mod.send_choose_region = _smart_send_choose_region
+
+    orig_send_gl = getattr(br_mod, "send_getlogin", None)
+    if callable(orig_send_gl) and not getattr(orig_send_gl, "_ob56_wrapped", False):
+        async def _smart_send_getlogin(data, base_url, token, release_version):
+            rel = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT") or release_version
+            res = await orig_send_gl(data, base_url, token, rel)
+            if res is not None:
+                return res
+            alt = "OB55" if rel != "OB55" else "OB56"
+            res2 = await orig_send_gl(data, base_url, token, alt)
+            if res2 is not None:
+                _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
+            return res2
+        _smart_send_getlogin._ob56_wrapped = True
+        br_mod.send_getlogin = _smart_send_getlogin
+
+    orig_proc_up = getattr(br_mod, "process_account_uid_pass", None)
+    if callable(orig_proc_up) and not getattr(orig_proc_up, "_ob56_wrapped", False):
+        async def _smart_proc_up(uid, password, region_hint=None):
+            ad = await orig_proc_up(uid, password, region_hint=region_hint)
+            if isinstance(ad, dict):
+                neg = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT")
+                if neg == "OB55" and ad.get("release_version") != "OB55":
+                    reg = str(ad.get("region") or region_hint or "BD").upper()
+                    ad["release_version"] = "OB55"
+                    ad["client_version"] = "1.134.21" if reg == "IND" else "1.132.21"
+                    br_mod.OB55_MAP_RESOURCES = [dict(x) for x in _OB55_DEFAULT_MAPS]
+                    if hasattr(br_mod, "cache_set"):
+                        try:
+                            br_mod.cache_set(uid, ad)
+                        except Exception:
+                            pass
+            return ad
+        _smart_proc_up._ob56_wrapped = True
+        br_mod.process_account_uid_pass = _smart_proc_up
+
+    br_mod._ob56_patched = True
+    return br_mod
+
+
 def _bind_br_engine_paths(br_mod, working_dir):
     """Ensure br_engine and inline guest_generator write only into app-private working_dir."""
     wd = working_dir or _RUNTIME.working_dir or os.getcwd()
@@ -696,6 +1023,8 @@ def _bind_br_engine_paths(br_mod, working_dir):
 
             _coop_quota_wait._android_cancellable = True
             gc_cls._quota_wait = _coop_quota_wait
+
+    _apply_ob56_runtime_patches(br_mod)
     return br_mod
 
 
@@ -813,13 +1142,13 @@ def _glory_create_accounts(count, region="BD"):
     pending = list(range(1, int(count) + 1))
     max_passes = 3
     try:
-        inter_gap = float(os.environ.get("GEN_ACCOUNT_GAP") or 6.0)
+        inter_gap = float(os.environ.get("GEN_ACCOUNT_GAP") or 3.5)
     except Exception:
-        inter_gap = 6.0
+        inter_gap = 3.5
 
     _ui_log(
         "INFO",
-        f"[GEN] Creating {count} real Garena Free Fire accounts (Region: {reg})...",
+        f"[GEN] Creating {count} real Garena Free Fire OB56 accounts (Region: {reg})...",
     )
     try:
         t0 = time.time()
@@ -830,7 +1159,7 @@ def _glory_create_accounts(count, region="BD"):
                 raise EOFError("Backend stopping")
             passth += 1
             if passth > 1:
-                nap = min(30.0, max(12.0, float(getattr(garena_client, "_gap", 12.0) or 12.0)))
+                nap = min(25.0, max(10.0, float(getattr(garena_client, "_gap", 10.0) or 10.0)))
                 _ui_log(
                     "WARNING",
                     f"[GEN] Pass {passth}/{max_passes}: cooling down {int(nap)}s for {len(pending)} remaining account(s)...",
@@ -844,7 +1173,7 @@ def _glory_create_accounts(count, region="BD"):
                     break
                 _ui_log(
                     "INFO",
-                    f"[GEN] [{idx}/{count}] Registering guest OAuth + OB55 activation ({reg})...",
+                    f"[GEN] [{idx}/{count}] Registering real Garena OAuth + OB56 activation ({reg})...",
                 )
                 acc = acc_gen.create_one(
                     region=reg,
@@ -854,6 +1183,7 @@ def _glory_create_accounts(count, region="BD"):
                 )
                 if acc and _is_real_account_record(acc):
                     _mirror_account_to_dir(acc)
+                    _sync_accounts_json([acc])
                     made.append(
                         {
                             "uid": str(acc["uid"]),
@@ -867,21 +1197,22 @@ def _glory_create_accounts(count, region="BD"):
                         }
                     )
                     pending.remove(idx)
+                    game_uid = str(acc.get("account_id") or "").strip() or "-"
                     _ui_log(
                         "SUCCESS",
-                        f"[OK] [{idx}/{count}] {acc.get('name')} | UID: {acc.get('uid')} | ID: {acc.get('account_id') or '-'} | Lv{acc.get('level', 2)} | {acc.get('status', 'ACTIVE')}",
+                        f"[OK] [{idx}/{count}] {acc.get('name')} | Game UID: {game_uid} | Auth: {acc.get('uid')} | Lv{acc.get('level', 2)} | {acc.get('status', 'ACTIVE')}",
                     )
                     if pending and inter_gap > 0:
                         _ui_log(
                             "SYSTEM",
-                            f"[GEN] Pacing {int(inter_gap)}s before next account...",
+                            f"[GEN] Pacing {inter_gap:.1f}s before next account...",
                         )
                         _sleep_cancellable(inter_gap)
                 else:
                     rl = getattr(garena_client, "last_error", "") == "rate_limited"
                     _ui_log(
                         "WARNING",
-                        f"[!] [{idx}/{count}] {'Garena IP rate limit (429) — cooling down' if rl else 'Attempt failed — will retry'}",
+                        f"[!] [{idx}/{count}] {'Garena IP rate limit (429) — cooling down' if rl else 'Attempt failed — retrying'}",
                     )
                     if rl:
                         break
@@ -890,6 +1221,10 @@ def _glory_create_accounts(count, region="BD"):
 
     if made:
         _sync_accounts_json(made)
+        _ui_log(
+            "INFO",
+            "[OK] Verify any Game UID above on https://shop.garena.my/ or FF ID Checker.",
+        )
     return made
 
 
@@ -1435,7 +1770,7 @@ class _GloryOverview(threading.Thread):
             )
             P = []
             P.append(("WARNING", _ui_top()))
-            P.append(("WARNING", _ui_row("  DZ GUILD BOT · VIP ENGINE")))
+            P.append(("WARNING", _ui_row("  DZ GUILD BOT · OB56 ENGINE")))
             P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
                                       % (self.region, up_s))))
             P.append(("WARNING", _ui_row("Guild : %s" % self.guild)))
