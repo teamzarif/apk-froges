@@ -142,8 +142,13 @@ class BackendRepository(private val context: Context) {
     teamsDir.listFiles()?.forEach { file ->
       if (file.delete()) deleted++
     }
+    val accountsDir = File(backendDir, "accounts")
+    accountsDir.listFiles()?.forEach { file ->
+      if (file.delete()) deleted++
+    }
     val filesToRemove = listOf(
       "accounts.json",
+      "glory_setup.json",
       "cli_settings.json",
       "token_cache.json",
       "devices.json",

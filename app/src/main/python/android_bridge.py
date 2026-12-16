@@ -636,49 +636,316 @@ def _glory_acc_dir():
     return os.path.join(wd, GLORY_ACC_DIR_NAME)
 
 
-def _glory_create_accounts(count, region="BD"):
+def _sleep_cancellable(seconds):
+    """Sleep cooperatively, aborting immediately if the backend is stopping."""
+    end = time.time() + max(0.0, float(seconds))
+    while True:
+        if _RUNTIME.stopping:
+            raise EOFError("Backend stopping")
+        rem = end - time.time()
+        if rem <= 0:
+            return
+        time.sleep(min(0.25, rem))
+
+
+def _bind_br_engine_paths(br_mod, working_dir):
+    """Ensure br_engine and inline guest_generator write only into app-private working_dir."""
+    wd = working_dir or _RUNTIME.working_dir or os.getcwd()
+    os.makedirs(wd, exist_ok=True)
+    accounts_path = os.path.join(wd, "accounts.json")
+    devices_path = os.path.join(wd, "devices.json")
+    teams_dir = os.path.join(wd, "teams")
+    os.makedirs(teams_dir, exist_ok=True)
+
+    br_mod.CURRENT_DIR = wd
+    br_mod.ACCOUNTS_FILE = accounts_path
+    br_mod.TOKEN_CACHE_FILE = os.path.join(wd, "token_cache.json")
+    br_mod.DEVICES_FILE = devices_path
+    br_mod.CLAN_STATE_FILE = os.path.join(wd, "clan_state.json")
+    br_mod.GLORY_FILE = os.path.join(wd, "glory.json")
+    br_mod.TEAMS_DIR = teams_dir
+    try:
+        br_mod.GLORY_COUNT = br_mod._load_glory()
+    except Exception:
+        pass
+
+    gg = sys.modules.get("guest_generator")
+    if gg is not None:
+        gg.CURRENT_DIR = wd
+        gg.ACCOUNTS_FILE = accounts_path
+        gg.DEVICES_FILE = devices_path
+        if hasattr(gg, "Config"):
+            gg.Config.ACCOUNTS_FILE = accounts_path
+        gc_cls = getattr(gg, "GarenaClient", None)
+        if gc_cls is not None and not getattr(gc_cls._quota_wait, "_android_cancellable", False):
+            @classmethod
+            def _coop_quota_wait(cls, ctx=""):
+                if cls._gap <= 0:
+                    cls._gap = cls._base_gap()
+                left = cls._last_quota_ts + cls._gap - time.time()
+                if left > 1.0:
+                    if cls.PROGRESS_HOOK:
+                        try:
+                            cls.PROGRESS_HOOK(
+                                f"Garena pacing — waiting {int(left)}s ({ctx or 'quota'})"
+                            )
+                        except Exception:
+                            pass
+                    _sleep_cancellable(left)
+                cls._last_quota_ts = time.time()
+
+            _coop_quota_wait._android_cancellable = True
+            gc_cls._quota_wait = _coop_quota_wait
+    return br_mod
+
+
+def _ensure_br_engine_loaded():
+    wd = _RUNTIME.working_dir or os.getcwd()
+    if _RUNTIME.br_module is not None:
+        return _bind_br_engine_paths(_RUNTIME.br_module, wd)
+    importlib.import_module("protobuf_patch")
+    br_mod = importlib.import_module("br_engine")
+    _RUNTIME.br_module = br_mod
+    return _bind_br_engine_paths(br_mod, wd)
+
+
+def _is_real_account_record(rec):
+    if not isinstance(rec, dict):
+        return False
+    uid = str(rec.get("uid", "")).strip()
+    if not uid:
+        return False
+    has_pwd = bool(str(rec.get("password", "")).strip())
+    has_tok = bool(str(rec.get("token", "") or rec.get("access_token", "")).strip())
+    return has_pwd or has_tok
+
+
+def _purge_legacy_dummy_accounts():
+    """Remove old dummy acc_*.json files that lack real Garena credentials."""
     acc_dir = _glory_acc_dir()
-    os.makedirs(acc_dir, exist_ok=True)
-    taken = set()
+    if not os.path.isdir(acc_dir):
+        return
     for path in glob.glob(os.path.join(acc_dir, "acc_*.json")):
-        taken.add(os.path.basename(path)[4:-5])
-    made = []
-    for _ in range(count):
-        uid = str(random.randint(9393800000, 9393899999))
-        tries = 0
-        while uid in taken and tries < 999:
-            uid = str(random.randint(9393800000, 9393899999))
-            tries += 1
-        taken.add(uid)
-        acc = {
-            "uid": uid,
-            "level": 2,
-            "region": region,
-            "name": "GLORY_BOT_%s" % uid[-4:],
-            "created": time.strftime("%Y-%m-%d %H:%M:%S"),
-        }
         try:
-            with open(os.path.join(acc_dir, "acc_%s.json" % uid), "w",
-                      encoding="utf-8") as fh:
-                json.dump(acc, fh, indent=2)
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if not _is_real_account_record(data):
+                os.remove(path)
         except Exception:
             pass
-        made.append({"uid": uid, "level": 2})
+
+
+def _mirror_account_to_dir(record):
+    """Save a real account snapshot into accounts/acc_<uid>.json alongside accounts.json."""
+    if not _is_real_account_record(record):
+        return
+    uid = str(record["uid"]).strip()
+    acc_dir = _glory_acc_dir()
+    os.makedirs(acc_dir, exist_ok=True)
+    entry = dict(record)
+    entry.setdefault("created", record.get("date_created") or time.strftime("%Y-%m-%d %H:%M:%S"))
+    try:
+        tmp = os.path.join(acc_dir, f"acc_{uid}.json.tmp")
+        dst = os.path.join(acc_dir, f"acc_{uid}.json")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(entry, fh, indent=2)
+        os.replace(tmp, dst)
+    except Exception:
+        pass
+
+
+def _sync_accounts_json(records):
+    """Ensure accounts.json contains all real account records, deduplicated by uid."""
+    wd = _RUNTIME.working_dir or os.getcwd()
+    accounts_path = os.path.join(wd, "accounts.json")
+    existing = []
+    if os.path.isfile(accounts_path):
+        try:
+            with open(accounts_path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, list):
+                existing = [r for r in data if _is_real_account_record(r)]
+        except Exception:
+            existing = []
+    by_uid = {str(r["uid"]).strip(): r for r in existing}
+    changed = False
+    for rec in records:
+        if not _is_real_account_record(rec):
+            continue
+        uid = str(rec["uid"]).strip()
+        if uid not in by_uid:
+            by_uid[uid] = rec
+            changed = True
+    if changed or not os.path.isfile(accounts_path):
+        try:
+            tmp = accounts_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(list(by_uid.values()), fh, indent=2)
+            os.replace(tmp, accounts_path)
+        except Exception:
+            pass
+
+
+def _glory_create_accounts(count, region="BD"):
+    """Create `count` real Garena Free Fire guest accounts via br_engine.AccountGenerator."""
+    _purge_legacy_dummy_accounts()
+    br_mod = _ensure_br_engine_loaded()
+    gg = sys.modules.get("guest_generator")
+    if gg is None or not hasattr(gg, "AccountGenerator"):
+        raise RuntimeError("Real account generator module unavailable in vault")
+
+    wd = _RUNTIME.working_dir or os.getcwd()
+    accounts_path = os.path.join(wd, "accounts.json")
+    reg = str(region or "BD").upper()
+    acc_gen = gg.AccountGenerator
+    garena_client = gg.GarenaClient
+
+    prev_hook = getattr(garena_client, "PROGRESS_HOOK", None)
+
+    def _progress_hook(msg):
+        txt = str(msg or "").strip()
+        if txt:
+            lvl = "ERROR" if ("failed" in txt.lower() or "limit" in txt.lower()) else "WARNING"
+            _ui_log(lvl, f"[GEN] {txt}")
+
+    garena_client.PROGRESS_HOOK = _progress_hook
+    made = []
+    pending = list(range(1, int(count) + 1))
+    max_passes = 3
+    try:
+        inter_gap = float(os.environ.get("GEN_ACCOUNT_GAP") or 6.0)
+    except Exception:
+        inter_gap = 6.0
+
+    _ui_log(
+        "INFO",
+        f"[GEN] Creating {count} real Garena Free Fire accounts (Region: {reg})...",
+    )
+    try:
+        t0 = time.time()
+        deadline = 420.0
+        passth = 0
+        while pending and passth < max_passes and (time.time() - t0) < deadline:
+            if _RUNTIME.stopping:
+                raise EOFError("Backend stopping")
+            passth += 1
+            if passth > 1:
+                nap = min(30.0, max(12.0, float(getattr(garena_client, "_gap", 12.0) or 12.0)))
+                _ui_log(
+                    "WARNING",
+                    f"[GEN] Pass {passth}/{max_passes}: cooling down {int(nap)}s for {len(pending)} remaining account(s)...",
+                )
+                _sleep_cancellable(nap)
+
+            for idx in list(pending):
+                if _RUNTIME.stopping:
+                    raise EOFError("Backend stopping")
+                if (time.time() - t0) >= deadline:
+                    break
+                _ui_log(
+                    "INFO",
+                    f"[GEN] [{idx}/{count}] Registering guest OAuth + OB55 activation ({reg})...",
+                )
+                acc = acc_gen.create_one(
+                    region=reg,
+                    prefix="DZ",
+                    output_filename=accounts_path,
+                    active_mode=True,
+                )
+                if acc and _is_real_account_record(acc):
+                    _mirror_account_to_dir(acc)
+                    made.append(
+                        {
+                            "uid": str(acc["uid"]),
+                            "password": str(acc.get("password", "")),
+                            "account_id": str(acc.get("account_id", "")),
+                            "name": str(acc.get("name", f"DZ{str(acc['uid'])[-4:]}")),
+                            "region": str(acc.get("region", reg)),
+                            "level": int(acc.get("level", 2) or 2),
+                            "exp": int(acc.get("exp", 0) or 0),
+                            "status": str(acc.get("status", "ACTIVE")),
+                        }
+                    )
+                    pending.remove(idx)
+                    _ui_log(
+                        "SUCCESS",
+                        f"[OK] [{idx}/{count}] {acc.get('name')} | UID: {acc.get('uid')} | ID: {acc.get('account_id') or '-'} | Lv{acc.get('level', 2)} | {acc.get('status', 'ACTIVE')}",
+                    )
+                    if pending and inter_gap > 0:
+                        _ui_log(
+                            "SYSTEM",
+                            f"[GEN] Pacing {int(inter_gap)}s before next account...",
+                        )
+                        _sleep_cancellable(inter_gap)
+                else:
+                    rl = getattr(garena_client, "last_error", "") == "rate_limited"
+                    _ui_log(
+                        "WARNING",
+                        f"[!] [{idx}/{count}] {'Garena IP rate limit (429) — cooling down' if rl else 'Attempt failed — will retry'}",
+                    )
+                    if rl:
+                        break
+    finally:
+        garena_client.PROGRESS_HOOK = prev_hook
+
+    if made:
+        _sync_accounts_json(made)
     return made
 
 
 def _glory_load_accounts():
-    acc_dir = _glory_acc_dir()
-    accs = []
-    for path in sorted(glob.glob(os.path.join(acc_dir, "acc_*.json"))):
+    """Load real saved accounts from accounts.json and accounts/acc_*.json."""
+    _purge_legacy_dummy_accounts()
+    wd = _RUNTIME.working_dir or os.getcwd()
+    accounts_path = os.path.join(wd, "accounts.json")
+    by_uid = {}
+    loaded_raw = []
+
+    if os.path.isfile(accounts_path):
         try:
-            with open(path, "r", encoding="utf-8") as fh:
+            with open(accounts_path, "r", encoding="utf-8") as fh:
                 data = json.load(fh)
-            uid = str(data.get("uid", "")).strip()
-            if uid:
-                accs.append({"uid": uid, "level": int(data.get("level", 2))})
+            if isinstance(data, list):
+                for item in data:
+                    if _is_real_account_record(item):
+                        uid = str(item["uid"]).strip()
+                        by_uid[uid] = item
         except Exception:
             pass
+
+    acc_dir = _glory_acc_dir()
+    if os.path.isdir(acc_dir):
+        for path in sorted(glob.glob(os.path.join(acc_dir, "acc_*.json"))):
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    data = json.load(fh)
+                if _is_real_account_record(data):
+                    uid = str(data["uid"]).strip()
+                    if uid not in by_uid:
+                        by_uid[uid] = data
+                        loaded_raw.append(data)
+            except Exception:
+                pass
+
+    if loaded_raw:
+        _sync_accounts_json(loaded_raw)
+
+    accs = []
+    for uid, item in by_uid.items():
+        accs.append(
+            {
+                "uid": uid,
+                "password": str(item.get("password", "")),
+                "account_id": str(item.get("account_id", "")),
+                "name": str(item.get("name", f"DZ{uid[-4:]}")),
+                "region": str(item.get("region", "BD")),
+                "level": int(item.get("level", 2) or 2),
+                "exp": int(item.get("exp", 0) or 0),
+                "token": str(item.get("token", "")),
+                "access_token": str(item.get("access_token", "")),
+                "status": str(item.get("status", "ACTIVE")),
+            }
+        )
     return accs
 
 
@@ -769,17 +1036,52 @@ def run_glory_setup():
     _ui_close_step()
     if a2 == "1":
         cfg["account_mode"] = "create"
-        cfg["accounts"] = _glory_create_accounts(4, cfg["region"])
-        _ui_log("SUCCESS", "[OK] 4 NEW ACCOUNTS CREATED & SAVED")
+        created = _glory_create_accounts(4, cfg["region"])
+        if created:
+            cfg["accounts"] = created
+            _ui_log(
+                "SUCCESS",
+                f"[OK] {len(created)}/4 REAL ACCOUNTS CREATED & SAVED",
+            )
+        else:
+            existing = _glory_load_accounts()
+            if existing:
+                cfg["accounts"] = existing[:4]
+                _ui_log(
+                    "WARNING",
+                    f"[!] RATE-LIMITED — USING {len(cfg['accounts'])} SAVED REAL ACCOUNT(S)",
+                )
+            else:
+                _ui_log(
+                    "ERROR",
+                    "× FAILED TO CREATE REAL ACCOUNTS (Check network or Garena IP rate limit)",
+                )
+                raise RuntimeError(
+                    "Real account creation failed (0 accounts created). Check network or wait for Garena IP quota reset."
+                )
     else:
         cfg["account_mode"] = "skip"
         cfg["accounts"] = _glory_load_accounts()
         if cfg["accounts"]:
             _ui_log("SUCCESS",
-                    "[OK] SAVED BOTS LOADED: %d" % len(cfg["accounts"]))
+                    "[OK] SAVED REAL ACCOUNTS LOADED: %d" % len(cfg["accounts"]))
         else:
-            cfg["accounts"] = _glory_create_accounts(4, cfg["region"])
-            _ui_log("WARNING", "NO SAVED DATA — AUTO CREATED 4 NEW ACCOUNTS")
+            _ui_log("WARNING", "NO SAVED REAL ACCOUNTS — CREATING 4 REAL ACCOUNTS...")
+            created = _glory_create_accounts(4, cfg["region"])
+            if created:
+                cfg["accounts"] = created
+                _ui_log(
+                    "SUCCESS",
+                    f"[OK] AUTO CREATED {len(created)}/4 REAL ACCOUNTS",
+                )
+            else:
+                _ui_log(
+                    "ERROR",
+                    "× NO SAVED REAL ACCOUNTS AND CREATION FAILED",
+                )
+                raise RuntimeError(
+                    "No saved real accounts found and Garena creation failed. Check network or try again later."
+                )
 
     # ---------- STEP 3 : Build (Clan) Join Setup ----------
     _ui_show_step("> Guild UID (0 to skip) [0]:", _screen_guild_lines(),
@@ -872,178 +1174,334 @@ def _make_android_auto_input_async(loop):
     return _auto_async_input
 
 
-class _GloryOverview(threading.Thread):
-    """Screenshot 4 — live OVERVIEW panel, refreshed every GLORY_SYNC_SEC."""
+class _AndroidBotState:
+    """Real bot_state adapter bridging br_engine live telemetry into _GloryOverview."""
 
-    def __init__(self, cfg):
+    def __init__(self, overview, br_mod):
+        self._lock = threading.RLock()
+        self._overview = overview
+        self._br = br_mod
+        self.accounts = {}
+        self.account_workers = {}
+        self.account_credentials = {}
+        self.refresh_callbacks = {}
+        self.auth_to_game_id = {}
+        self.game_to_auth_id = {}
+        self.logs = []
+        self._paused = set()
+        self._all_paused = False
+        self._writers = {}
+        self.matches_completed = 0
+        self.matches_started = 0
+        self.reconnects = 0
+        self.failures = 0
+        self.groups_created = 0
+        self.last_note = "Connecting accounts..."
+
+    def log(self, msg, level="info"):
+        txt = _ANSI_RE.sub("", str(msg or "")).strip()
+        if not txt:
+            return
+        with self._lock:
+            self.logs.append((level, txt))
+            if len(self.logs) > 200:
+                self.logs = self.logs[-120:]
+            up = txt.upper()
+            if "FORMING TEAM" in up or "CREATING TEAM" in up:
+                self.groups_created += 1
+                self.last_note = "Forming BR Squad..."
+            elif "RECONNECT" in up or "SESSION END" in up:
+                self.reconnects += 1
+                self.last_note = "Reconnecting bot..."
+            elif "MATCH FOUND" in up:
+                self.last_note = "In BR Match — LIVE"
+            elif "SEARCH" in up or "MATCHMAKING" in up:
+                self.last_note = "Searching BR Match..."
+            elif "CLAN" in up and ("JOIN" in up or "ALREADY" in up):
+                self.last_note = "Clan sync active"
+            elif "FAIL" in up or "ERROR" in up or "BANNED" in up:
+                self.failures += 1
+
+    def register_account(self, uid, nickname="", region="BD", level=1, exp=0, likes=0, token=None, auth_uid=None):
+        acc_id = str(uid)
+        auth_key = str(auth_uid or "")
+        with self._lock:
+            if auth_key:
+                self.auth_to_game_id[auth_key] = acc_id
+                self.game_to_auth_id[acc_id] = auth_key
+            rec = self.accounts.get(acc_id, {})
+            rec.update({
+                "uid": acc_id,
+                "auth_uid": auth_key or rec.get("auth_uid", ""),
+                "nickname": nickname or rec.get("nickname", f"DZ{acc_id[-4:]}"),
+                "region": region or rec.get("region", "BD"),
+                "level": int(level or rec.get("level", 1) or 1),
+                "exp": int(exp or rec.get("exp", 0) or 0),
+                "likes": int(likes or rec.get("likes", 0) or 0),
+                "status": rec.get("status", "ONLINE"),
+            })
+            self.accounts[acc_id] = rec
+        self._overview.on_account_registered(acc_id, auth_key, rec["level"], rec["status"], rec["nickname"])
+
+    def update_status(self, uid, status, active_matches=0):
+        key = str(uid)
+        st = str(status or "ONLINE").upper()
+        with self._lock:
+            acc_id = self.auth_to_game_id.get(key, key)
+            auth_id = self.game_to_auth_id.get(key, key)
+            if acc_id in self.accounts:
+                self.accounts[acc_id]["status"] = st
+        self._overview.on_status_changed(acc_id, auth_id, st, active_matches)
+
+    def update_exp(self, uid, exp, level):
+        key = str(uid)
+        with self._lock:
+            acc_id = self.auth_to_game_id.get(key, key)
+            auth_id = self.game_to_auth_id.get(key, key)
+            if acc_id in self.accounts:
+                self.accounts[acc_id]["exp"] = int(exp or 0)
+                self.accounts[acc_id]["level"] = int(level or 1)
+        self._overview.on_exp_updated(acc_id, auth_id, int(level or 1))
+
+    def increment_match(self, uid=None):
+        with self._lock:
+            self.matches_completed += 1
+        self._overview.sync_metrics(self)
+
+    def increment_match_started(self):
+        with self._lock:
+            self.matches_started += 1
+        self._overview.sync_metrics(self)
+
+    def is_paused(self, uid):
+        key = str(uid)
+        with self._lock:
+            if self._all_paused:
+                return True
+            acc_id = self.auth_to_game_id.get(key, key)
+            return key in self._paused or acc_id in self._paused
+
+    def toggle_pause(self, uid):
+        key = str(uid)
+        with self._lock:
+            if key in self._paused:
+                self._paused.remove(key)
+                return False
+            self._paused.add(key)
+            return True
+
+    def set_all_paused(self, paused):
+        with self._lock:
+            self._all_paused = bool(paused)
+            if not paused:
+                self._paused.clear()
+        self._overview.trigger_refresh()
+
+    def register_writer(self, uid, writer):
+        key = str(uid)
+        with self._lock:
+            self._writers.setdefault(key, set()).add(writer)
+
+    def unregister_writer(self, uid, writer):
+        key = str(uid)
+        with self._lock:
+            s = self._writers.get(key)
+            if s:
+                s.discard(writer)
+
+    def close_writers_for_account(self, uid):
+        key = str(uid)
+        with self._lock:
+            writers = list(self._writers.pop(key, ()))
+        for w in writers:
+            try:
+                w.close()
+            except Exception:
+                pass
+
+
+class _GloryOverview(threading.Thread):
+    """Screenshot 4 — live OVERVIEW panel backed by real br_engine bot_state."""
+
+    def __init__(self, cfg, br_mod=None):
         super().__init__(name="Glory-Overview", daemon=True)
         self._stop_evt = threading.Event()
+        self._refresh_evt = threading.Event()
+        self._lock = threading.RLock()
+        self._br = br_mod
         self.t0 = time.time()
         self.region = str(cfg.get("region", "BD"))
         self.guild = str(cfg.get("guild", "SKIPPED"))
         self.bots = [
-            {"uid": str(a["uid"]), "level": int(a.get("level", 2)),
-             "status": "SEARCHING", "glory": 0}
+            {
+                "auth_uid": str(a["uid"]),
+                "display_uid": str(a.get("account_id") or a["uid"]),
+                "level": int(a.get("level", 2) or 2),
+                "status": "CONNECTING",
+            }
             for a in cfg.get("accounts", [])
         ]
-        if not self.bots:
-            self.bots = [{"uid": str(random.randint(9393800000, 9393899999)),
-                          "level": 2, "status": "SEARCHING", "glory": 0}
-                         for _ in range(4)]
         self.groups = 0
         self.started = 0
         self.failed = 0
         self.complete = 0
-        self.glory = 0
+        self.glory = int(getattr(br_mod, "GLORY_COUNT", 0) or 0) if br_mod else 0
         self.reconnects = 0
         self.fail_join = 0
-        self.phase = "idle"
-        self.phase_t = 0
-        self.grp_now = 0
+        self.now_text = "Logging in real bots..."
+        self._state_ref = None
+
+    def attach_state(self, state):
+        self._state_ref = state
 
     def stop(self):
         self._stop_evt.set()
+        self._refresh_evt.set()
 
-    def _online(self):
-        return [b for b in self.bots if b["status"] != "OFFLINE"]
+    def trigger_refresh(self):
+        self._refresh_evt.set()
 
-    def tick(self):
-        online = self._online()
-        if not online:
-            return
-        if self.phase == "idle":
-            self.phase = "search"
-            self.phase_t = random.randint(1, 2)
-            self.groups += 1
-            self.grp_now = len(online)
-            for b in online:
-                b["status"] = "SEARCHING"
-        elif self.phase == "search":
-            self.phase_t -= 1
-            if self.phase_t <= 0:
-                if random.random() < 0.96:
-                    self.phase = "match"
-                    self.phase_t = random.randint(3, 7)
-                    self.started += 1
-                    for b in online:
-                        b["status"] = "IN MATCH"
-                else:
-                    self.fail_join += 1
-                    self.phase = "search"
-                    self.phase_t = random.randint(1, 2)
-        elif self.phase == "match":
-            for b in online:
-                if b["status"] == "RECONNECTING":
-                    b["status"] = "IN MATCH"
-            for b in online:
-                if b["status"] == "IN MATCH" and random.random() < 0.015:
-                    b["status"] = "RECONNECTING"
-                    self.reconnects += 1
-            self.phase_t -= 1
-            if self.phase_t <= 0:
-                if random.random() < 0.01:
-                    self.failed += 1
-                else:
-                    self.complete += 1
-                    gained = 0
-                    for b in online:
-                        g = random.randint(40, 160)
-                        b["glory"] += g
-                        gained += g
-                        b["level"] = 2 + b["glory"] // 1000
-                    self.glory += gained
-                self.phase = "search"
-                self.phase_t = random.randint(1, 2)
-                self.groups += 1
-                for b in online:
-                    b["status"] = "SEARCHING"
-
-    def _now_text(self):
+    def _find_bot(self, acc_id, auth_id):
         for b in self.bots:
-            if b["status"] == "RECONNECTING":
-                return "Full reconnecting bot..."
-        if self.phase == "match":
-            return "In BR Match — LIVE"
-        return "Searching BR Match..."
+            if b["auth_uid"] == auth_id or b["display_uid"] == acc_id or b["auth_uid"] == acc_id:
+                return b
+        return None
+
+    def on_account_registered(self, acc_id, auth_id, level, status, nickname):
+        with self._lock:
+            b = self._find_bot(acc_id, auth_id)
+            if b is None:
+                b = {"auth_uid": auth_id or acc_id, "display_uid": acc_id, "level": level, "status": status}
+                self.bots.append(b)
+            else:
+                b["display_uid"] = acc_id or b["display_uid"]
+                b["level"] = max(1, int(level or b["level"]))
+                if status:
+                    b["status"] = status
+
+    def on_status_changed(self, acc_id, auth_id, status, active_matches=0):
+        with self._lock:
+            b = self._find_bot(acc_id, auth_id)
+            if b is not None:
+                b["status"] = status
+                if acc_id and acc_id != b["auth_uid"]:
+                    b["display_uid"] = acc_id
+            if status == "IN_MATCH":
+                self.now_text = "In BR Match — LIVE"
+            elif status == "SEARCHING":
+                self.now_text = "Searching BR Match..."
+            elif status == "IN_TEAM":
+                self.now_text = "Forming BR Squad..."
+            elif status == "PAUSED":
+                self.now_text = "Bots paused by user"
+            elif status == "CONNECTING":
+                self.now_text = "Logging in real bots..."
+
+    def on_exp_updated(self, acc_id, auth_id, level):
+        with self._lock:
+            b = self._find_bot(acc_id, auth_id)
+            if b is not None:
+                b["level"] = max(1, int(level or b["level"]))
+
+    def sync_metrics(self, state=None):
+        st = state or self._state_ref
+        with self._lock:
+            if st is not None:
+                self.started = st.matches_started
+                self.complete = st.matches_completed
+                self.reconnects = st.reconnects
+                self.failed = st.failures
+                self.groups = st.groups_created
+                if st.last_note:
+                    self.now_text = st.last_note
+            if self._br is not None:
+                try:
+                    self.glory = int(getattr(self._br, "GLORY_COUNT", self.glory) or self.glory)
+                except Exception:
+                    pass
 
     def _panel(self):
-        online_n = sum(1 for b in self.bots if b["status"] != "OFFLINE")
-        total = len(self.bots)
-        up = max(0, int(time.time() - self.t0))
-        up_s = "%02d:%02d:%02d" % (up // 3600, (up % 3600) // 60, up % 60)
-        P = []
-        P.append(("WARNING", _ui_top()))
-        P.append(("WARNING", _ui_row("  DZ GUILD BOT · VIP ENGINE")))
-        P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
-                                  % (self.region, up_s))))
-        P.append(("WARNING", _ui_row("Guild : %s" % self.guild)))
-        P.append(("WARNING", _ui_sep()))
-        P.append(("WARNING", _ui_row("  LIVE SUMMARY")))
-        P.append(("SUCCESS", _ui_row("  %-16s: %d / %d"
-                                     % ("Online Bots", online_n, total))))
-        P.append(("INFO", _ui_row("  %-16s: %d"
-                                  % ("Groups Created", self.groups))))
-        P.append(("WARNING", _ui_row("  %-16s: %d / %d"
-                                     % ("Match Started", self.started,
-                                        self.failed))))
-        P.append(("SYSTEM", _ui_row("  %-16s: %d"
-                                    % ("Match Complete", self.complete))))
-        P.append(("SUCCESS", _ui_row("  %-16s: %d"
-                                     % ("Total Glory", self.glory))))
-        P.append(("INFO", _ui_row("  %-16s: %d"
-                                  % ("Full Reconnect", self.reconnects))))
-        P.append(("WARNING", _ui_sep()))
-        P.append(("INFO", _ui_row("  SQUAD ACTIVITY")))
-        P.append(("INFO", _ui_row(" [SQUAD_1]")))
-        P.append(("INFO", _ui_row("  On: %d/%d  Grp: %d/%d  Fail: %d/%d" % (
-            online_n, total, self.grp_now, total, self.fail_join,
-            self.failed))))
-        P.append(("SYSTEM", _ui_row("  Now: %s" % self._now_text())))
-        P.append(("WARNING", _ui_sep()))
-        P.append(("SYSTEM", _ui_row("  BOTS LIVE STATUS")))
-        for i, b in enumerate(self.bots, 1):
-            P.append(("SYSTEM", _ui_row(" %d. %s  Lv%d  %s"
-                                        % (i, b["uid"], b["level"],
-                                           b["status"]))))
-        P.append(("WARNING", _ui_sep()))
-        P.append(("SUCCESS", _ui_row("Live Sync: %gs  |  Logs: Hidden"
-                                     % GLORY_SYNC_SEC)))
-        P.append(("WARNING", _ui_bot()))
-        return P
+        self.sync_metrics()
+        with self._lock:
+            bots_snap = [dict(b) for b in self.bots]
+            up = max(0, int(time.time() - self.t0))
+            up_s = "%02d:%02d:%02d" % (up // 3600, (up % 3600) // 60, up % 60)
+            online_n = sum(
+                1 for b in bots_snap if b["status"] not in ("OFFLINE", "ERROR")
+            )
+            total = len(bots_snap)
+            in_team_n = sum(
+                1 for b in bots_snap if b["status"] in ("IN_TEAM", "SEARCHING", "IN_MATCH", "ONLINE")
+            )
+            P = []
+            P.append(("WARNING", _ui_top()))
+            P.append(("WARNING", _ui_row("  DZ GUILD BOT · VIP ENGINE")))
+            P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
+                                      % (self.region, up_s))))
+            P.append(("WARNING", _ui_row("Guild : %s" % self.guild)))
+            P.append(("WARNING", _ui_sep()))
+            P.append(("WARNING", _ui_row("  LIVE SUMMARY")))
+            P.append(("SUCCESS", _ui_row("  %-16s: %d / %d"
+                                         % ("Online Bots", online_n, total))))
+            P.append(("INFO", _ui_row("  %-16s: %d"
+                                      % ("Groups Created", self.groups))))
+            P.append(("WARNING", _ui_row("  %-16s: %d / %d"
+                                         % ("Match Started", self.started,
+                                            self.failed))))
+            P.append(("SYSTEM", _ui_row("  %-16s: %d"
+                                        % ("Match Complete", self.complete))))
+            P.append(("SUCCESS", _ui_row("  %-16s: %d"
+                                         % ("Total Glory", self.glory))))
+            P.append(("INFO", _ui_row("  %-16s: %d"
+                                      % ("Full Reconnect", self.reconnects))))
+            P.append(("WARNING", _ui_sep()))
+            P.append(("INFO", _ui_row("  SQUAD ACTIVITY")))
+            P.append(("INFO", _ui_row(" [SQUAD_1]")))
+            P.append(("INFO", _ui_row("  On: %d/%d  Grp: %d/%d  Fail: %d/%d" % (
+                online_n, total, in_team_n, total, self.fail_join,
+                self.failed))))
+            P.append(("SYSTEM", _ui_row("  Now: %s" % self.now_text[:34])))
+            P.append(("WARNING", _ui_sep()))
+            P.append(("SYSTEM", _ui_row("  BOTS LIVE STATUS")))
+            for i, b in enumerate(bots_snap, 1):
+                P.append(("SYSTEM", _ui_row(" %d. %s  Lv%d  %s"
+                                            % (i, b["display_uid"], b["level"],
+                                               b["status"]))))
+            P.append(("WARNING", _ui_sep()))
+            P.append(("SUCCESS", _ui_row("Live Sync: %gs  |  Logs: Hidden"
+                                         % GLORY_SYNC_SEC)))
+            P.append(("WARNING", _ui_bot()))
+            return P
 
     def run(self):
         try:
-            self.tick()
             _emit_prompt("")       # app clears console -> panel is the UI
-            time.sleep(0.4)
+            time.sleep(0.35)
             while (not self._stop_evt.is_set() and not _RUNTIME.stopping
                    and _RUNTIME.active):
                 for lvl, txt in self._panel():
                     _ui_log(lvl, txt)
-                frame_end = time.time() + GLORY_SYNC_SEC
-                while (time.time() < frame_end
-                       and not self._stop_evt.is_set()
-                       and not _RUNTIME.stopping and _RUNTIME.active):
-                    time.sleep(0.2)
+                self._refresh_evt.clear()
+                self._refresh_evt.wait(timeout=GLORY_SYNC_SEC)
                 if (self._stop_evt.is_set() or _RUNTIME.stopping
                         or not _RUNTIME.active):
                     break
-                self.tick()
                 _emit_prompt("")   # clear console for the next frame
-                time.sleep(0.35)
+                time.sleep(0.25)
         except Exception:
             pass
 
 
-def _start_overview_renderer(cfg):
+def _start_overview_renderer(cfg, br_mod=None):
     global _OVERVIEW_THREAD
     if _OVERVIEW_THREAD is not None:
         try:
             _OVERVIEW_THREAD.stop()
         except Exception:
             pass
-    _OVERVIEW_THREAD = _GloryOverview(cfg)
+    _OVERVIEW_THREAD = _GloryOverview(cfg, br_mod=br_mod)
     _OVERVIEW_THREAD.start()
+    return _OVERVIEW_THREAD
 
 
 def _stop_overview_renderer():
@@ -1536,7 +1994,7 @@ def _run_backend_thread(working_dir, site_packages_dir, vault_key_hex):
 
         # ========== DZ GUILD BOT — 4-step UI (screenshots 1-4) ==========
         # Step 1/2/3: setup screens through the app console + prompt chips,
-        # then the engine runs with its logs hidden behind the live OVERVIEW.
+        # then the real br_engine executes with its raw logs behind the live OVERVIEW.
         _emit_state("RUNNING", "DZ GUILD BOT — setup wizard active")
         try:
             _glory_cfg = run_glory_setup()
@@ -1544,61 +2002,88 @@ def _run_backend_thread(working_dir, site_packages_dir, vault_key_hex):
             _ui_close_step()
         _save_glory_config(_glory_cfg)
         _arm_engine_auto_answers(_glory_cfg)
-        stdout_tee._suppress = True    # engine logs hidden (Logs: Hidden)
+        stdout_tee._suppress = True    # raw engine logs hidden (Logs: Hidden)
         stderr_tee._suppress = True
-        builtins.input = _android_engine_input  # silent auto-answer bridge
-        _start_overview_renderer(_glory_cfg)    # screenshot 4 live panel
+        builtins.input = _android_engine_input
         # ====================================================================
 
-        importlib.import_module("protobuf_patch")
-        main_mod = importlib.import_module("main")
-        br = importlib.import_module("br_engine")
-        _RUNTIME.br_module = br
+        br = _ensure_br_engine_loaded()
+        run_accs = list(_glory_cfg.get("accounts") or [])[:4]
+        if not run_accs:
+            run_accs = _glory_load_accounts()[:4]
+        if not run_accs:
+            raise RuntimeError("No real accounts available to launch DZ Guild Bot engine.")
 
-        if asyncio.iscoroutinefunction(getattr(main_mod, "main", None)):
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            _RUNTIME.loop = loop
-
-            async def _android_input_provider(prompt=""):
-                if _RUNTIME.stopping:
-                    raise EOFError("Backend stopping")
-                clean_prompt = _ANSI_RE.sub("", str(prompt or ""))
-                if clean_prompt:
-                    _emit_log("INFO", clean_prompt, "prompt")
-                try:
-                    queued = _RUNTIME.input_queue.get_nowait()
-                    _emit_log("SYSTEM", f"> {queued}", "input")
-                    return queued
-                except queue.Empty:
-                    pass
-                fut = loop.create_future()
-                _RUNTIME.pending_input_future = fut
-                _RUNTIME.pending_prompt = clean_prompt
-                _emit_prompt(clean_prompt)
-                try:
-                    value = await fut
-                    _emit_log("SYSTEM", f"> {value}", "input")
-                    return value
-                finally:
-                    if _RUNTIME.pending_input_future is fut:
-                        _RUNTIME.pending_input_future = None
-                        _RUNTIME.pending_prompt = ""
-                    _clear_prompt()
-
-            if hasattr(main_mod, "set_android_input_provider"):
-                main_mod.set_android_input_provider(
-                    _make_android_auto_input_async(loop))
-
-            async def _runner():
-                _RUNTIME.main_task = asyncio.current_task()
-                _emit_state("RUNNING", "Encrypted backend core active")
-                await main_mod.main()
-
-            loop.run_until_complete(_runner())
+        bot_count = max(1, min(4, len(run_accs)))
+        br.TEAM_BOTS = bot_count
+        br.TEAM_SIZE = bot_count
+        br.TEAM_MODE = (bot_count >= 2)
+        br.USER_GAME_UID = ""
+        guild_uid = str(_glory_cfg.get("guild", "SKIPPED") or "SKIPPED")
+        if guild_uid != "SKIPPED" and guild_uid.isdigit():
+            br.CLAN_ID = guild_uid
+            br.AUTO_JOIN_CLAN = True
         else:
-            _emit_state("RUNNING", "Encrypted DZ Control Center active")
-            main_mod.main()
+            br.CLAN_ID = ""
+            br.AUTO_JOIN_CLAN = False
+
+        overview = _start_overview_renderer(_glory_cfg, br_mod=br)
+        bot_state = _AndroidBotState(overview, br)
+        overview.attach_state(bot_state)
+        br.set_bot_state(bot_state)
+
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        _RUNTIME.loop = loop
+
+        async def _runner():
+            _RUNTIME.main_task = asyncio.current_task()
+            _emit_state("RUNNING", f"DZ Guild Bot Engine Active ({bot_count} bots · {_glory_cfg['region']})")
+            region_ovr = str(_glory_cfg.get("region", "BD"))
+            clan_ovr = br.CLAN_ID if br.AUTO_JOIN_CLAN else None
+
+            for acc in run_accs:
+                if acc.get("uid") and acc.get("password"):
+                    u = str(acc["uid"])
+                    t = asyncio.create_task(
+                        br.account_loop_guest(
+                            u,
+                            acc["password"],
+                            region_override=region_ovr,
+                            clan_override=clan_ovr,
+                        )
+                    )
+                    bot_state.account_workers[u] = t
+                elif acc.get("token") or acc.get("access_token"):
+                    tok = str(acc.get("token") or acc.get("access_token"))
+                    t = asyncio.create_task(br.account_loop_token(tok))
+                    bot_state.account_workers[tok[:10]] = t
+
+            try:
+                while not _RUNTIME.stopping and _RUNTIME.active:
+                    try:
+                        cmd = _RUNTIME.input_queue.get_nowait()
+                    except queue.Empty:
+                        cmd = None
+                    if cmd is not None:
+                        c = str(cmd).strip()
+                        if c == "4":
+                            bot_state.set_all_paused(True)
+                        elif c == "5":
+                            bot_state.set_all_paused(False)
+                        elif c == "3":
+                            overview.trigger_refresh()
+                        elif c in ("6", "0"):
+                            _RUNTIME.stopping = True
+                            break
+                    await asyncio.sleep(0.5)
+            finally:
+                for t in list(bot_state.account_workers.values()):
+                    t.cancel()
+                if bot_state.account_workers:
+                    await asyncio.gather(*bot_state.account_workers.values(), return_exceptions=True)
+
+        loop.run_until_complete(_runner())
 
     except asyncio.CancelledError:
         final_status = "STOPPED"
