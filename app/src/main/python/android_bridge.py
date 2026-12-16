@@ -45,6 +45,7 @@ import time
 import traceback
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 import zipfile
 import zlib
 
@@ -650,7 +651,9 @@ def _sleep_cancellable(seconds):
 
 _OB56_APP_VERSION = "1.135.1"
 _OB56_GAME_VERSION = "1.135.3"
-_OB56_VERSION_CODE = "2019121351"
+_OB56_VERSION_CODE = "2019121488"
+_CLAN_STATE_LOCK = threading.RLock()
+_CLAN_INFO_CACHE = {}  # clan_id -> {"name": ..., "region": ..., "members": ..., "capacity": ...}
 _OB56_DEFAULT_MAPS = [
     {1: 3, 2: 395},
     {1: 4, 2: 392},
@@ -998,6 +1001,297 @@ def _apply_ob56_runtime_patches(br_mod):
             return ad
         _smart_proc_up._ob56_wrapped = True
         br_mod.process_account_uid_pass = _smart_proc_up
+
+    # Fix build_login_and_data_payloads client_version_code (field 83) for OB56 vs OB55
+    orig_bld_payloads = getattr(br_mod, "build_login_and_data_payloads", None)
+    if callable(orig_bld_payloads) and not getattr(orig_bld_payloads, "_ob56_wrapped", False):
+        def _ob56_build_login_and_data_payloads(access_token, open_id, platform, game_version, lang_code, region, client_ip, device_id=None, device_profile=None):
+            prof_map = getattr(br_mod, "REGION_PROFILES", None)
+            reg_u = str(region or "BD").upper()
+            if isinstance(prof_map, dict) and isinstance(prof_map.get(reg_u), dict):
+                prof_map[reg_u]["client_version_code"] = (
+                    _OB56_VERSION_CODE if str(game_version).startswith("1.135") else "2019121229"
+                )
+            return orig_bld_payloads(
+                access_token, open_id, platform, game_version, lang_code, region,
+                client_ip, device_id=device_id, device_profile=device_profile,
+            )
+        _ob56_build_login_and_data_payloads._ob56_wrapped = True
+        br_mod.build_login_and_data_payloads = _ob56_build_login_and_data_payloads
+
+    # Fix _get_region_url: IND uses clientbp.freefireind.in (client.ind returns 401 signature is invalid)
+    if hasattr(br_mod, "_get_region_url"):
+        def _fixed_get_region_url(region):
+            r = str(region or "BD").upper()
+            if r == "IND":
+                return "https://clientbp.freefireind.in"
+            if r in ("BR", "US", "NA"):
+                return "https://client.us.freefiremobile.com"
+            return "https://clientbp.ppmainecoonghj.com"
+        br_mod._get_region_url = _fixed_get_region_url
+
+    def _decode_pb_varint(buf, off):
+        res, shift = 0, 0
+        while off < len(buf):
+            b = buf[off]
+            off += 1
+            res |= (b & 0x7F) << shift
+            if not (b & 0x80):
+                return res, off
+            shift += 7
+            if shift > 64:
+                return None, off
+        return None, off
+
+    def _decode_clan_info_pb(raw_bytes):
+        off, out = 0, {}
+        while off < len(raw_bytes):
+            tag, off = _decode_pb_varint(raw_bytes, off)
+            if tag is None:
+                break
+            fn, wt = tag >> 3, tag & 7
+            if wt == 0:
+                val, off = _decode_pb_varint(raw_bytes, off)
+                if val is None:
+                    break
+                out[fn] = val
+            elif wt == 2:
+                ln, off = _decode_pb_varint(raw_bytes, off)
+                if ln is None or off + ln > len(raw_bytes):
+                    break
+                chunk = raw_bytes[off:off + ln]
+                off += ln
+                try:
+                    out[fn] = chunk.decode("utf-8")
+                except Exception:
+                    out[fn] = chunk
+            elif wt == 5:
+                off += 4
+            elif wt == 1:
+                off += 8
+            else:
+                break
+        if not out:
+            return None
+        return {
+            "id": str(out.get(1) or ""),
+            "name": str(out.get(2) or "").strip(),
+            "level": int(out.get(5) or 1),
+            "capacity": int(out.get(6) or 0),
+            "members": int(out.get(7) or 0),
+            "approval": int(out.get(8) or 0),
+            "region": str(out.get(13) or "").strip(),
+        }
+
+    def _jwt_claims(jwt_token):
+        try:
+            seg = str(jwt_token or "").split(".")[1]
+            seg += "=" * (-len(seg) % 4)
+            return json.loads(base64.urlsafe_b64decode(seg))
+        except Exception:
+            return {}
+
+    async def _fetch_clan_info(jwt_token, clan_id, server_url=None, release_version=None):
+        cid_str = str(clan_id or "").strip()
+        if not cid_str.isdigit():
+            return None, "Invalid Guild UID"
+        if cid_str in _CLAN_INFO_CACHE:
+            return _CLAN_INFO_CACHE[cid_str], ""
+        claims = _jwt_claims(jwt_token)
+        region = str(claims.get("lock_region") or claims.get("noti_region") or "BD").upper()
+        rel = str(release_version or claims.get("release_version") or "OB55")
+        base_url = (server_url or br_mod._get_region_url(region)).rstrip("/")
+        try:
+            pb = br_mod.create_proto({1: int(cid_str), 2: 1})
+            enc = br_mod.encrypt_api_bytes(pb)
+            hdrs = {
+                "Authorization": f"Bearer {jwt_token}",
+                "X-Unity-Version": "2018.4.12f1",
+                "X-GA": "v1 1",
+                "X-GA-SV": str(int(time.time())),
+                "ReleaseVersion": rel,
+                "Content-Type": "application/x-www-form-urlencoded",
+                "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+                "Host": urlparse(base_url).hostname or "clientbp.ppmainecoonghj.com",
+                "Connection": "Keep-Alive",
+                "Accept": "*/*",
+                "Accept-Encoding": "deflate, gzip",
+            }
+            r = await br_mod.client.post(f"{base_url}/GetClanInfoByClanID", headers=hdrs, content=enc, timeout=12.0)
+            if r.status_code == 200 and r.content:
+                info = _decode_clan_info_pb(r.content)
+                if info and info.get("id"):
+                    _CLAN_INFO_CACHE[cid_str] = info
+                    return info, ""
+            if r.status_code != 200:
+                return None, r.text.strip()[:120]
+        except Exception as exc:
+            return None, str(exc)
+        return None, ""
+
+    br_mod.get_clan_info = _fetch_clan_info
+
+    # Upgrade join_clan: use account's live server_url + matching release_version, clean form headers, no Expect: 100-continue
+    async def _fixed_join_clan(jwt_token, clan_id, server_url=None, release_version=None):
+        cid_str = str(clan_id or "").strip()
+        if not cid_str.isdigit():
+            return False, "Invalid Guild UID"
+        claims = _jwt_claims(jwt_token)
+        region = str(claims.get("lock_region") or claims.get("noti_region") or "BD").upper()
+        rel = str(release_version or claims.get("release_version") or "OB55")
+        base_url = (server_url or br_mod._get_region_url(region)).rstrip("/")
+        host_hdr = urlparse(base_url).hostname or "clientbp.ppmainecoonghj.com"
+
+        last_err = ""
+        for fields in ({1: int(cid_str)}, {1: int(cid_str), 2: 1}):
+            try:
+                enc = br_mod.encrypt_api_bytes(br_mod.create_proto(fields))
+                hdrs = {
+                    "Authorization": f"Bearer {jwt_token}",
+                    "X-Unity-Version": "2018.4.12f1",
+                    "X-GA": "v1 1",
+                    "X-GA-SV": str(int(time.time())),
+                    "ReleaseVersion": rel,
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+                    "Host": host_hdr,
+                    "Connection": "Keep-Alive",
+                    "Accept": "*/*",
+                    "Accept-Encoding": "deflate, gzip",
+                }
+                r = await br_mod.client.post(f"{base_url}/RequestJoinClan", headers=hdrs, content=enc, timeout=15.0)
+                body_txt = (r.text or "").strip()[:140]
+                if r.status_code == 200:
+                    return True, "JOINED"
+                upper_err = body_txt.upper()
+                if "ALREADY_IN" in upper_err or "ALREADY IN" in upper_err:
+                    return True, "ALREADY_IN"
+                if "PROTOCOL_NOT_AVAILABLE" in upper_err:
+                    return False, f"BR_PROTOCOL_NOT_AVAILABLE ({rel} RequestJoinClan disabled on Garena server; OB56 key required)"
+                if "NOT_FOUND" in upper_err or "CLAN_NOT_FOUND" in upper_err:
+                    return False, f"NF_CLAN_CLAN_NOT_FOUND (Guild {cid_str} not found)"
+                if "FULL" in upper_err or "LIMIT" in upper_err or "LEVEL" in upper_err:
+                    return False, body_txt
+                last_err = f"HTTP {r.status_code}: {body_txt}".strip()
+            except Exception as exc:
+                last_err = str(exc)
+        return False, (last_err or "Join request failed")
+
+    br_mod.join_clan = _fixed_join_clan
+
+    def _clan_state_has(auid, cid):
+        key = f"{auid}:{cid}"
+        with _CLAN_STATE_LOCK:
+            path = getattr(br_mod, "CLAN_STATE_FILE", "")
+            if not path or not os.path.exists(path):
+                return False
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    items = json.load(fh)
+                return isinstance(items, list) and key in items
+            except Exception:
+                return False
+
+    def _clan_state_mark(auid, cid):
+        key = f"{auid}:{cid}"
+        with _CLAN_STATE_LOCK:
+            path = getattr(br_mod, "CLAN_STATE_FILE", "")
+            if not path:
+                return
+            items = []
+            if os.path.exists(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as fh:
+                        raw = json.load(fh)
+                    if isinstance(raw, list):
+                        # keep composite auid:cid entries cleanly
+                        items = [str(x) for x in raw if ":" in str(x)]
+                except Exception:
+                    items = []
+            if key not in items:
+                items.append(key)
+                try:
+                    tmp = path + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as fh:
+                        json.dump(sorted(items), fh, indent=2)
+                    os.replace(tmp, path)
+                except Exception:
+                    pass
+
+    async def _run_managed_guild_join(ad, label, clan_id):
+        bs = getattr(br_mod, "bot_state", None)
+        cid_str = str(clan_id or "").strip()
+        if not cid_str or not cid_str.isdigit():
+            return
+        auid = str(ad.get("auth_uid") or ad.get("account_id") or label)
+        tok = str(ad.get("token") or "")
+        srv = ad.get("server_url")
+        rel = ad.get("release_version")
+        if not tok:
+            return
+
+        # Fetch live guild info once (non-blocking) for accurate UI display
+        info, info_err = await _fetch_clan_info(tok, cid_str, server_url=srv, release_version=rel)
+        if info and bs is not None and hasattr(bs, "set_guild_info"):
+            bs.set_guild_info(cid_str, info)
+        elif info_err and "NOT_FOUND" in info_err.upper():
+            if bs is not None:
+                bs.log(f"[CLAN] Guild {cid_str} not found on server ({info_err})", level="error")
+            return
+
+        if _clan_state_has(auid, cid_str):
+            if bs is not None:
+                bs.log(f"[CLAN] {auid} already joined guild {cid_str}", level="info")
+            return
+
+        okj, msgj = False, ""
+        for attempt in range(2):
+            await asyncio.sleep(0.4 if attempt == 0 else 4.0)
+            okj, msgj = await _fixed_join_clan(tok, cid_str, server_url=srv, release_version=rel)
+            if okj:
+                break
+            up_m = str(msgj).upper()
+            if any(x in up_m for x in ("PROTOCOL_NOT_AVAILABLE", "NOT_FOUND", "FULL", "LEVEL", "INVALID")):
+                break
+
+        if okj:
+            _clan_state_mark(auid, cid_str)
+            if bs is not None:
+                bs.log(f"[CLAN] {auid} JOINED guild {cid_str} ({msgj})", level="success")
+        else:
+            if bs is not None:
+                bs.log(f"[CLAN] {auid} FAIL join guild {cid_str}: {msgj}", level="error")
+
+    orig_run_worker = getattr(br_mod, "run_account_worker", None)
+    if callable(orig_run_worker) and not getattr(orig_run_worker, "_ob56_wrapped", False):
+        async def _managed_run_account_worker(ad, label, group_id=None):
+            managed_cid = str(getattr(br_mod, "_ANDROID_MANAGED_CLAN_ID", "") or getattr(br_mod, "CLAN_ID", "") or "").strip()
+            want_join = bool(getattr(br_mod, "_ANDROID_MANAGED_AUTO_JOIN", False) or getattr(br_mod, "AUTO_JOIN_CLAN", False))
+            if want_join and managed_cid.isdigit():
+                br_mod._ANDROID_MANAGED_CLAN_ID = managed_cid
+                br_mod._ANDROID_MANAGED_AUTO_JOIN = True
+            # Prevent br_engine's internal racy/OB55-hardcoded clan join block from running
+            br_mod.AUTO_JOIN_CLAN = False
+            join_task = None
+            if want_join and managed_cid.isdigit():
+                join_task = asyncio.create_task(_run_managed_guild_join(ad, label, managed_cid))
+            try:
+                return await orig_run_worker(ad, label, group_id=group_id)
+            finally:
+                if join_task is not None and not join_task.done():
+                    join_task.cancel()
+        _managed_run_account_worker._ob56_wrapped = True
+        br_mod.run_account_worker = _managed_run_account_worker
+
+    orig_alg = getattr(br_mod, "account_loop_guest", None)
+    if callable(orig_alg) and not getattr(orig_alg, "_ob56_wrapped", False):
+        async def _managed_account_loop_guest(uid, password, region_override=None, clan_override=None, group_id=None):
+            if clan_override and str(clan_override).strip().isdigit():
+                br_mod._ANDROID_MANAGED_CLAN_ID = str(clan_override).strip()
+                br_mod._ANDROID_MANAGED_AUTO_JOIN = True
+            return await orig_alg(uid, password, region_override=region_override, clan_override=None, group_id=group_id)
+        _managed_account_loop_guest._ob56_wrapped = True
+        br_mod.account_loop_guest = _managed_account_loop_guest
 
     br_mod._ob56_patched = True
     return br_mod
@@ -1559,7 +1853,23 @@ class _AndroidBotState:
         self.reconnects = 0
         self.failures = 0
         self.groups_created = 0
+        self.clan_joined = 0
+        self.clan_failed = 0
+        self.guild_name = ""
+        self.guild_members_text = ""
+        self.clan_last_error = ""
         self.last_note = "Connecting accounts..."
+
+    def set_guild_info(self, clan_id, info):
+        with self._lock:
+            self.guild_name = str((info or {}).get("name") or "").strip()
+            m = int((info or {}).get("members") or 0)
+            c = int((info or {}).get("capacity") or 0)
+            lv = int((info or {}).get("level") or 0)
+            if c > 0:
+                self.guild_members_text = f"Lv{lv} · {m}/{c}"
+        self._overview.sync_metrics(self)
+        self._overview.trigger_refresh()
 
     def log(self, msg, level="info"):
         txt = _ANSI_RE.sub("", str(msg or "")).strip()
@@ -1580,10 +1890,27 @@ class _AndroidBotState:
                 self.last_note = "In BR Match — LIVE"
             elif "SEARCH" in up or "MATCHMAKING" in up:
                 self.last_note = "Searching BR Match..."
-            elif "CLAN" in up and ("JOIN" in up or "ALREADY" in up):
-                self.last_note = "Clan sync active"
+            elif "[CLAN]" in up:
+                if "JOINED" in up or "ALREADY JOINED" in up:
+                    self.clan_joined += 1
+                    self.last_note = f"Guild Joined ({self.clan_joined})"
+                elif "FAIL" in up or "NOT FOUND" in up:
+                    self.clan_failed += 1
+                    self.failures += 1
+                    if "PROTOCOL_NOT_AVAILABLE" in up:
+                        self.clan_last_error = "OB56 proto blocked on server"
+                        self.last_note = "Guild: OB56 proto blocked"
+                    elif "NOT_FOUND" in up:
+                        self.clan_last_error = "Guild UID not found"
+                        self.last_note = "Guild UID not found"
+                    else:
+                        self.clan_last_error = txt.split(":", 1)[-1].strip()[:32]
+                        self.last_note = f"Guild: {self.clan_last_error}"
             elif "FAIL" in up or "ERROR" in up or "BANNED" in up:
                 self.failures += 1
+        if "[CLAN]" in txt.upper():
+            self._overview.sync_metrics(self)
+            self._overview.trigger_refresh()
 
     def register_account(self, uid, nickname="", region="BD", level=1, exp=0, likes=0, token=None, auth_uid=None):
         acc_id = str(uid)
@@ -1711,6 +2038,10 @@ class _GloryOverview(threading.Thread):
         self.glory = int(getattr(br_mod, "GLORY_COUNT", 0) or 0) if br_mod else 0
         self.reconnects = 0
         self.fail_join = 0
+        self.clan_joined = 0
+        self.guild_name = ""
+        self.guild_members_text = ""
+        self.clan_last_error = ""
         self.now_text = "Logging in real bots..."
         self._state_ref = None
 
@@ -1775,6 +2106,14 @@ class _GloryOverview(threading.Thread):
                 self.reconnects = st.reconnects
                 self.failed = st.failures
                 self.groups = st.groups_created
+                self.clan_joined = st.clan_joined
+                self.fail_join = st.clan_failed
+                if st.guild_name:
+                    self.guild_name = st.guild_name
+                if st.guild_members_text:
+                    self.guild_members_text = st.guild_members_text
+                if st.clan_last_error:
+                    self.clan_last_error = st.clan_last_error
                 if st.last_note:
                     self.now_text = st.last_note
             if self._br is not None:
@@ -1796,12 +2135,26 @@ class _GloryOverview(threading.Thread):
             in_team_n = sum(
                 1 for b in bots_snap if b["status"] in ("IN_TEAM", "SEARCHING", "IN_MATCH", "ONLINE")
             )
+            guild_line = self.guild
+            if self.guild != "SKIPPED":
+                if self.guild_name:
+                    guild_line = f"{self.guild} ({self.guild_name[:14]})"
+                if self.clan_joined > 0:
+                    guild_line += f" [OK {self.clan_joined}/{total}]"
+                elif self.fail_join > 0:
+                    guild_line += f" [FAIL {self.fail_join}]"
             P = []
             P.append(("WARNING", _ui_top()))
             P.append(("WARNING", _ui_row("  DZ GUILD BOT · OB56 ENGINE")))
             P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
                                       % (self.region, up_s))))
-            P.append(("WARNING", _ui_row("Guild : %s" % self.guild)))
+            P.append(("WARNING", _ui_row("Guild : %s" % guild_line[:35])))
+            if self.guild != "SKIPPED":
+                clan_meta = self.guild_members_text
+                if self.fail_join > 0 and self.clan_last_error:
+                    clan_meta = (f"{clan_meta} · {self.clan_last_error}" if clan_meta else self.clan_last_error)
+                if clan_meta:
+                    P.append(("WARNING" if self.fail_join > 0 else "INFO", _ui_row("Clan  : %s" % clan_meta[:35])))
             P.append(("WARNING", _ui_sep()))
             P.append(("WARNING", _ui_row("  LIVE SUMMARY")))
             P.append(("SUCCESS", _ui_row("  %-16s: %d / %d"
@@ -2386,9 +2739,13 @@ def _run_backend_thread(working_dir, site_packages_dir, vault_key_hex):
         if guild_uid != "SKIPPED" and guild_uid.isdigit():
             br.CLAN_ID = guild_uid
             br.AUTO_JOIN_CLAN = True
+            br._ANDROID_MANAGED_CLAN_ID = guild_uid
+            br._ANDROID_MANAGED_AUTO_JOIN = True
         else:
             br.CLAN_ID = ""
             br.AUTO_JOIN_CLAN = False
+            br._ANDROID_MANAGED_CLAN_ID = ""
+            br._ANDROID_MANAGED_AUTO_JOIN = False
 
         overview = _start_overview_renderer(_glory_cfg, br_mod=br)
         bot_state = _AndroidBotState(overview, br)
