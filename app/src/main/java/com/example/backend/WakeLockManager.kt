@@ -65,6 +65,6 @@ class WakeLockManager(context: Context) {
   }
 
   companion object {
-    private const val WAKELOCK_TAG = "AriyanGloryPro::BackendWakeLock"
+    private const val WAKELOCK_TAG = "DzGuildBot::BackendWakeLock"
   }
 }

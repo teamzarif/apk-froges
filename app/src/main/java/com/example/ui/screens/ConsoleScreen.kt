@@ -245,7 +245,7 @@ fun ConsoleScreen(
               viewModel.notifyMessage("No console logs to copy.")
             } else {
               val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-              cm.setPrimaryClip(ClipData.newPlainText("Ariyan Glory Pro Logs", text))
+              cm.setPrimaryClip(ClipData.newPlainText("DZ Guild Bot Logs", text))
               viewModel.notifyMessage("Console logs copied to clipboard.")
             }
           },

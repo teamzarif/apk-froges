@@ -38,7 +38,7 @@ import com.example.data.SettingsRepository
 import com.example.service.BackendForegroundService
 import com.example.ui.MainViewModel
 import com.example.ui.screens.ConsoleScreen
-import com.example.ui.theme.AriyanGloryProTheme
+import com.example.ui.theme.DzGuildBotTheme
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -267,7 +267,7 @@ class BackendLifecycleRobolectricTest {
 
   @Test
   fun foregroundService_stopAndWakeLockActions_executeWithoutCrashing() {
-    val app = ApplicationProvider.getApplicationContext<AriyanGloryApplication>()
+    val app = ApplicationProvider.getApplicationContext<DzGuildApplication>()
     app.container.wakeLockManager.release()
 
     val service = Robolectric.buildService(BackendForegroundService::class.java).create().get()
@@ -318,7 +318,7 @@ class BackendLifecycleRobolectricTest {
     val vm = MainViewModel(controller)
 
     composeTestRule.setContent {
-      AriyanGloryProTheme {
+      DzGuildBotTheme {
         ConsoleScreen(viewModel = vm, onNavigateToSettings = {})
       }
     }

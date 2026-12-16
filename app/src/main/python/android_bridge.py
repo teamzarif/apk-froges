@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Android integration layer for ARIYAN GLORY PRO Python backend.
+"""Android integration layer for DZ GUILD BOT Python backend.
 
 Bridges Chaquopy embedded CPython runtime with Kotlin/Compose UI and provides:
   - 7-layer encrypted vault (nexus_vault.agp) in-memory RAM loader (zero plaintext on disk)
@@ -170,7 +170,7 @@ install_android_subprocess_guards()
 # -------------------- 7-Layer Encrypted Vault Engine --------------------
 VAULT_FILENAME = "nexus_vault.agp"
 VAULT_MAGIC = b"AGP7VLT\x00"
-VAULT_PKG_BIND = b"AGP7|com.aistudio.ariyanglorypro.x9k4m|NEXUS_VAULT_ROOT"
+VAULT_PKG_BIND = b"AGP7|com.aistudio.dzguildbot.x9k4m|NEXUS_VAULT_ROOT"
 
 _PY_MASK1 = (187, 181, 159, 118, 219, 39, 222, 221, 212, 173, 195, 252, 59, 12, 122, 231, 81, 185, 172, 74, 209, 176, 14, 121, 113, 101, 168, 128, 32, 31, 242, 215)
 _PY_MASK2 = (76, 157, 237, 50, 227, 138, 15, 46, 28, 131, 172, 16, 233, 5, 142, 163, 147, 157, 172, 125, 108, 246, 64, 59, 68, 75, 188, 181, 198, 22, 0, 238)
@@ -530,7 +530,7 @@ class _BackendStreamForwarder(io.TextIOBase):
 
 
 # =====================================================================
-#  ARIYAN BR GLORY — VIP UI LAYER  (4-step UI, screenshots 1-4)
+#  DZ GUILD BOT — VIP UI LAYER  (4-step UI, screenshots 1-4)
 #    Step 1 : Country / Region box        -> screenshot 1
 #    Step 2 : Account Create / Load box   -> screenshot 2
 #    Step 3 : Build (Clan) Join box       -> screenshot 3
@@ -599,7 +599,7 @@ def _ui_bot():
 
 
 def _screen_region_lines():
-    title = "ARIYAN BR GLORY BOT  -  SETUP"
+    title = "DZ GUILD BOT  -  SETUP"
     lead = max(1, (GLORY_UI_WIDTH - len(title)) // 2)
     return [
         ("WARNING", _ui_top()),
@@ -973,7 +973,7 @@ class _GloryOverview(threading.Thread):
         up_s = "%02d:%02d:%02d" % (up // 3600, (up % 3600) // 60, up % 60)
         P = []
         P.append(("WARNING", _ui_top()))
-        P.append(("WARNING", _ui_row("  ARIYAN BR GLORY · VIP ENGINE")))
+        P.append(("WARNING", _ui_row("  DZ GUILD BOT · VIP ENGINE")))
         P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
                                   % (self.region, up_s))))
         P.append(("WARNING", _ui_row("Guild : %s" % self.guild)))
@@ -1275,7 +1275,7 @@ def install_missing_package(pkg_spec, site_packages_dir, working_dir="", progres
     try:
         import ssl
         ctx = ssl.create_default_context(cafile=certifi.where()) if certifi else ssl.create_default_context()
-        req = urllib.request.Request(pypi_url, headers={"User-Agent": "AriyanGloryPro-Android/1.0"})
+        req = urllib.request.Request(pypi_url, headers={"User-Agent": "DzGuildBot-Android/1.0"})
         with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
             meta = json.loads(resp.read().decode("utf-8"))
     except urllib.error.URLError as exc:
@@ -1306,7 +1306,7 @@ def install_missing_package(pkg_spec, site_packages_dir, working_dir="", progres
     _progress("DOWNLOAD", f"Downloading {wheel_info['filename']}...", 50)
     tmp_whl = os.path.join(site_packages_dir, wheel_info["filename"] + ".tmp")
     try:
-        req = urllib.request.Request(wheel_info["url"], headers={"User-Agent": "AriyanGloryPro-Android/1.0"})
+        req = urllib.request.Request(wheel_info["url"], headers={"User-Agent": "DzGuildBot-Android/1.0"})
         with urllib.request.urlopen(req, timeout=45, context=ctx) as resp, open(tmp_whl, "wb") as out:
             shutil.copyfileobj(resp, out)
         _progress("EXTRACT", f"Extracting {pkg_name} {target_ver}...", 80)
@@ -1534,10 +1534,10 @@ def _run_backend_thread(working_dir, site_packages_dir, vault_key_hex):
 
         builtins.input = _android_sync_input
 
-        # ========== ARIYAN BR GLORY — 4-step UI (screenshots 1-4) ==========
+        # ========== DZ GUILD BOT — 4-step UI (screenshots 1-4) ==========
         # Step 1/2/3: setup screens through the app console + prompt chips,
         # then the engine runs with its logs hidden behind the live OVERVIEW.
-        _emit_state("RUNNING", "ARIYAN BR GLORY BOT — setup wizard active")
+        _emit_state("RUNNING", "DZ GUILD BOT — setup wizard active")
         try:
             _glory_cfg = run_glory_setup()
         finally:

@@ -48,7 +48,7 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
 
   private val viewModel: MainViewModel by viewModels {
-    val app = application as AriyanGloryApplication
+    val app = application as DzGuildApplication
     MainViewModel.Factory(app.container.backendController)
   }
 
@@ -446,7 +446,7 @@ class MainActivity : ComponentActivity() {
           viewModel.notifyMessage("No console logs to copy.")
         } else {
           val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-          cm.setPrimaryClip(ClipData.newPlainText("Ariyan Glory Pro Logs", text))
+          cm.setPrimaryClip(ClipData.newPlainText("DZ Guild Bot Logs", text))
           viewModel.notifyMessage("Console logs copied to clipboard.")
         }
       }
@@ -488,12 +488,12 @@ class MainActivity : ComponentActivity() {
 
     @JavascriptInterface
     fun exportDiagnostics() {
-      runOnUiThread { exportLogsLauncher.launch("ariyan_glory_diagnostics.txt") }
+      runOnUiThread { exportLogsLauncher.launch("dz_guild_diagnostics.txt") }
     }
 
     @JavascriptInterface
     fun exportBackup() {
-      runOnUiThread { exportBackupLauncher.launch("ariyan_glory_backup.zip") }
+      runOnUiThread { exportBackupLauncher.launch("dz_guild_backup.zip") }
     }
 
     @JavascriptInterface

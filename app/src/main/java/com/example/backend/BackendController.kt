@@ -88,7 +88,7 @@ class BackendController(
       } else {
         logManager.append(
           LogLevel.INFO,
-          "ARIYAN GLORY PRO initialized. Press START to verify runtime & launch backend.",
+          "DZ GUILD BOT initialized. Press START to verify runtime & launch backend.",
           "system",
         )
       }

@@ -323,7 +323,7 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Download,
                 accent = CyberPalette.NeonGreen,
                 enabled = true,
-                onClick = { exportLogsLauncher.launch("ariyan_glory_diagnostics.txt") },
+                onClick = { exportLogsLauncher.launch("dz_guild_diagnostics.txt") },
                 modifier = Modifier.testTag("export_diagnostics_button"),
               )
               SettingsActionButton(
@@ -331,7 +331,7 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Archive,
                 accent = CyberPalette.NeonCyan,
                 enabled = true,
-                onClick = { exportBackupLauncher.launch("ariyan_glory_backup.zip") },
+                onClick = { exportBackupLauncher.launch("dz_guild_backup.zip") },
                 modifier = Modifier.testTag("backup_data_button"),
               )
               SettingsActionButton(
@@ -348,7 +348,7 @@ fun SettingsScreen(
           item {
             SettingsCard(title = "ABOUT APPLICATION", accent = CyberPalette.NeonPurple) {
               Text(
-                text = "ARIYAN GLORY PRO v1.0",
+                text = "DZ GUILD BOT v1.0",
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = OrbitronFontFamily),
                 color = CyberPalette.PrimaryText,
               )

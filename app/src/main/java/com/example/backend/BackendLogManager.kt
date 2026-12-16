@@ -70,7 +70,7 @@ class BackendLogManager(private val logFileProvider: () -> File) {
     lastError: String,
   ): String {
     val sb = StringBuilder()
-    sb.appendLine("=== ARIYAN GLORY PRO DIAGNOSTIC REPORT ===")
+    sb.appendLine("=== DZ GUILD BOT DIAGNOSTIC REPORT ===")
     sb.appendLine("Status: ${status.label}")
     sb.appendLine("Entry Point: ${runtimeInfo.entryPoint}")
     sb.appendLine("Python Runtime: ${runtimeInfo.pythonVersion}")

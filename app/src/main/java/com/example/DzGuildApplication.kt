@@ -37,7 +37,7 @@ class AppContainer(context: Context) {
     )
 }
 
-class AriyanGloryApplication : Application() {
+class DzGuildApplication : Application() {
   lateinit var container: AppContainer
     private set
 

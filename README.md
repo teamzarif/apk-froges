@@ -1,4 +1,4 @@
-# ARIYAN GLORY PRO — Android Controller
+# DZ GUILD BOT — Android Controller
 
 Native Android Jetpack Compose application embedding the Python 3.11 backend via **Chaquopy (`com.chaquo.python` 17.2.0)** with zero Termux, root, or external VPS requirements.
 
@@ -25,7 +25,7 @@ Inspected archive contents:
 
 ## 3. Android Architecture
 
-- `com.example.AriyanGloryApplication` & `AppContainer` — Single shared runtime container + `onTrimMemory` low-memory observer.
+- `com.example.DzGuildApplication` & `AppContainer` — Single shared runtime container + `onTrimMemory` low-memory observer.
 - `com.example.backend.PythonRuntimeManager` — `PythonBridge` abstraction + `ChaquopyPythonBridge`.
 - `com.example.backend.DependencyInstaller` — 10-step verification, pure-Python PyPI fallback installer, and non-destructive repair.
 - `com.example.backend.BackendController` — Lifecycle state machine (`IDLE`, `INSTALLING`, `READY`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, `ERROR`), `Mutex` concurrency guards, graceful shutdown & restart.

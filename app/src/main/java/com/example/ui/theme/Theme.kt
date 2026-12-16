@@ -34,7 +34,7 @@ private val CyberShapes =
   )
 
 @Composable
-fun AriyanGloryProTheme(content: @Composable () -> Unit) {
+fun DzGuildBotTheme(content: @Composable () -> Unit) {
   MaterialTheme(
     colorScheme = CyberDarkColorScheme,
     typography = Typography,

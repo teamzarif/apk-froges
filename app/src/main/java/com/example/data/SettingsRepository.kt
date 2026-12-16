@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 
 private val Context.dataStore: DataStore<Preferences> by
-  preferencesDataStore(name = "ariyan_glory_settings")
+  preferencesDataStore(name = "dz_guild_settings")
 
 data class AppSettings(
   val setupCompleted: Boolean = false,

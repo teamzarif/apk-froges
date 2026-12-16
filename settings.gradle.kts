@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Ariyan Glory Pro"
+rootProject.name = "DZ Guild Bot"
 
 include(":app")
