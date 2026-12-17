@@ -291,7 +291,7 @@ fun ConsoleScreen(
       titleContentColor = CyberPalette.NeonCyan,
       textContentColor = CyberPalette.PrimaryText,
       shape = RoundedCornerShape(20.dp),
-      title = { Text("A9X RUNTIME TELEMETRY") },
+      title = { Text("DZ RUNTIME TELEMETRY") },
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text("Status: ${status.label}", style = MaterialTheme.typography.bodySmall)

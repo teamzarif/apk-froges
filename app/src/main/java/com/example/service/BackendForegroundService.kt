@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.example.DzGuildApplication
+import com.example.AriyanGloryApplication
 import com.example.MainActivity
 import com.example.R
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +32,7 @@ class BackendForegroundService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val app = application as? DzGuildApplication
+    val app = application as? AriyanGloryApplication
     val controller = app?.container?.backendController
 
     when (intent?.action) {
@@ -47,7 +47,7 @@ class BackendForegroundService : Service() {
         val held = controller?.toggleWakeLock() ?: false
         val baseStatus = lastStatusText.ifBlank { getString(R.string.notification_text) }
         postForeground(baseStatus, held)
-        return START_STICKY
+        return START_NOT_STICKY
       }
       ACTION_STOP_SERVICE_ONLY -> {
         controller?.releaseWakeLock()
@@ -65,25 +65,9 @@ class BackendForegroundService : Service() {
             controller?.isWakeLockHeld?.value ?: false
           }
         postForeground(statusText, held)
-        return START_STICKY
+        return START_NOT_STICKY
       }
     }
-  }
-
-  override fun onTaskRemoved(rootIntent: Intent?) {
-    val app = application as? DzGuildApplication
-    val controller = app?.container?.backendController
-    val status = controller?.status?.value
-    val wakeHeld = controller?.isWakeLockHeld?.value == true
-    val isActive =
-      status == com.example.backend.BackendStatus.RUNNING ||
-        status == com.example.backend.BackendStatus.STARTING ||
-        wakeHeld
-    if (isActive) {
-      val statusText = lastStatusText.ifBlank { getString(R.string.notification_text) }
-      postForeground(statusText, wakeHeld)
-    }
-    super.onTaskRemoved(rootIntent)
   }
 
   private fun postForeground(statusText: String, wakeLockHeld: Boolean) {
@@ -155,8 +139,6 @@ class BackendForegroundService : Service() {
       .setSmallIcon(R.mipmap.ic_launcher)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setCategory(NotificationCompat.CATEGORY_SERVICE)
-      .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setContentIntent(contentPendingIntent)
       .addAction(wakeActionIcon, wakeActionLabel, wakePendingIntent)
       .addAction(android.R.drawable.ic_media_pause, getString(R.string.action_stop), stopPendingIntent)
@@ -184,7 +166,7 @@ class BackendForegroundService : Service() {
   }
 
   override fun onDestroy() {
-    val app = application as? DzGuildApplication
+    val app = application as? AriyanGloryApplication
     app?.container?.wakeLockManager?.release()
     serviceScope.cancel()
     super.onDestroy()
@@ -193,7 +175,7 @@ class BackendForegroundService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   companion object {
-    const val CHANNEL_ID = "dz_guild_runtime"
+    const val CHANNEL_ID = "dz_guild_bot_runtime"
     const val NOTIFICATION_ID = 9001
     const val ACTION_START_OR_UPDATE = "com.example.action.START_OR_UPDATE"
     const val ACTION_STOP_BACKEND = "com.example.action.STOP_BACKEND"

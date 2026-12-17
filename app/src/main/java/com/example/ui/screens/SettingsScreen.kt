@@ -105,43 +105,7 @@ fun SettingsScreen(
     }
   }
 
-  val exportLogsLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-      if (uri != null) {
-        scope.launch {
-          try {
-            val report = viewModel.buildDiagnosticReport()
-            withContext(Dispatchers.IO) {
-              context.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(report.toByteArray(Charsets.UTF_8))
-              }
-            }
-            viewModel.notifyMessage("Diagnostic report exported.")
-          } catch (e: Exception) {
-            viewModel.notifyMessage("Export failed: ${e.message}")
-          }
-        }
-      }
-    }
 
-  val exportBackupLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-      if (uri != null) {
-        scope.launch {
-          try {
-            val fileCount =
-              withContext(Dispatchers.IO) {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                  viewModel.writeBackupZip(out)
-                } ?: 0
-              }
-            viewModel.notifyMessage("Backup exported ($fileCount file(s)).")
-          } catch (e: Exception) {
-            viewModel.notifyMessage("Backup failed: ${e.message}")
-          }
-        }
-      }
-    }
 
   Scaffold(
     containerColor = CyberPalette.Background,
@@ -293,54 +257,6 @@ fun SettingsScreen(
                 subtitle = "Save sanitized logs in app-private storage",
                 checked = settings.persistRuntimeLogs,
                 onCheckedChange = viewModel::onTogglePersistLogs,
-              )
-            }
-          }
-
-          item {
-            SettingsCard(title = "MAINTENANCE & RECOVERY", accent = CyberPalette.NeonCyan) {
-              SettingsActionButton(
-                label = "Repair Dependencies & Verify Self-Test",
-                icon = Icons.Outlined.Build,
-                accent = CyberPalette.NeonCyan,
-                enabled = status != BackendStatus.RUNNING && status != BackendStatus.STARTING && status != BackendStatus.INSTALLING,
-                onClick = { viewModel.onRepairDependencies() },
-                modifier = Modifier.testTag("repair_dependencies_button"),
-              )
-              SettingsActionButton(
-                label = "Clear Console Logs",
-                icon = Icons.Outlined.DeleteSweep,
-                accent = CyberPalette.NeonPurple,
-                enabled = true,
-                onClick = {
-                  viewModel.onClearLogs()
-                  viewModel.notifyMessage("Console logs cleared.")
-                },
-                modifier = Modifier.testTag("settings_clear_logs_button"),
-              )
-              SettingsActionButton(
-                label = "Export Diagnostic Logs (.txt)",
-                icon = Icons.Outlined.Download,
-                accent = CyberPalette.NeonGreen,
-                enabled = true,
-                onClick = { exportLogsLauncher.launch("dz_guild_diagnostics.txt") },
-                modifier = Modifier.testTag("export_diagnostics_button"),
-              )
-              SettingsActionButton(
-                label = "Backup Backend Data (.zip)",
-                icon = Icons.Outlined.Archive,
-                accent = CyberPalette.NeonCyan,
-                enabled = true,
-                onClick = { exportBackupLauncher.launch("dz_guild_backup.zip") },
-                modifier = Modifier.testTag("backup_data_button"),
-              )
-              SettingsActionButton(
-                label = "Reset App Configuration",
-                icon = Icons.Outlined.RestartAlt,
-                accent = CyberPalette.ErrorRed,
-                enabled = status != BackendStatus.INSTALLING && status != BackendStatus.STOPPING,
-                onClick = { showResetDialog = true },
-                modifier = Modifier.testTag("reset_config_button"),
               )
             }
           }

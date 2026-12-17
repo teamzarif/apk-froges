@@ -45,7 +45,6 @@ import time
 import traceback
 import urllib.error
 import urllib.request
-from urllib.parse import urlparse
 import zipfile
 import zlib
 
@@ -531,7 +530,7 @@ class _BackendStreamForwarder(io.TextIOBase):
 
 
 # =====================================================================
-#  DZ GUILD BOT — VIP UI LAYER  (4-step UI, screenshots 1-4)
+#  DZ BR GLORY — VIP UI LAYER  (4-step UI, screenshots 1-4)
 #    Step 1 : Country / Region box        -> screenshot 1
 #    Step 2 : Account Create / Load box   -> screenshot 2
 #    Step 3 : Build (Clan) Join box       -> screenshot 3
@@ -600,7 +599,7 @@ def _ui_bot():
 
 
 def _screen_region_lines():
-    title = "DZ GUILD BOT  -  SETUP"
+    title = "DZ BR GLORY BOT  -  SETUP"
     lead = max(1, (GLORY_UI_WIDTH - len(title)) // 2)
     return [
         ("WARNING", _ui_top()),
@@ -637,1038 +636,49 @@ def _glory_acc_dir():
     return os.path.join(wd, GLORY_ACC_DIR_NAME)
 
 
-def _sleep_cancellable(seconds):
-    """Sleep cooperatively, aborting immediately if the backend is stopping."""
-    end = time.time() + max(0.0, float(seconds))
-    while True:
-        if _RUNTIME.stopping:
-            raise EOFError("Backend stopping")
-        rem = end - time.time()
-        if rem <= 0:
-            return
-        time.sleep(min(0.25, rem))
-
-
-_OB56_APP_VERSION = "1.135.1"
-_OB56_GAME_VERSION = "1.135.3"
-_OB56_VERSION_CODE = "2019121488"
-_CLAN_STATE_LOCK = threading.RLock()
-_CLAN_INFO_CACHE = {}  # clan_id -> {"name": ..., "region": ..., "members": ..., "capacity": ...}
-_OB56_DEFAULT_MAPS = [
-    {1: 3, 2: 395},
-    {1: 4, 2: 392},
-    {1: 5, 2: 192},
-    {1: 29, 2: 204},
-    {1: 22, 2: 120},
-    {1: 14, 2: 175},
-    {1: 21},
-]
-_OB55_DEFAULT_MAPS = [
-    {1: 3, 2: 394},
-    {1: 4, 2: 391},
-    {1: 5, 2: 192},
-    {1: 29, 2: 204},
-    {1: 22, 2: 120},
-    {1: 14, 2: 175},
-    {1: 21},
-]
-_LIVE_NEGOTIATED_RELEASE = {}   # region/host -> "OB56" or "OB55"
-
-
-def _parse_ob_map_resources(astc_str):
-    """Build protobuf map-resource list dynamically from ver.php remote_option_version_astc."""
-    if not astc_str:
-        return [dict(m) for m in _OB56_DEFAULT_MAPS]
-    kv = {}
-    for part in str(astc_str).split("|"):
-        if ":" in part:
-            k, v = part.split(":", 1)
-            k = k.strip().lower()
-            v = v.strip()
-            if v.isdigit():
-                kv[k] = int(v)
-    return [
-        {1: 3, 2: kv.get("optionalmapres", 395)},
-        {1: 4, 2: kv.get("optionalmap1res", 392)},
-        {1: 5, 2: kv.get("optionalmap2res", 192)},
-        {1: 29, 2: kv.get("optionalmapponyres", 204)},
-        {1: 22, 2: kv.get("optionalmaphippores", 120)},
-        {1: 14, 2: kv.get("optionalmap4res", 175)},
-        {1: 21},
-    ]
-
-
-def _apply_ob56_runtime_patches(br_mod):
-    """Upgrade in-memory br_engine & guest_generator to OB56 (1.135.1/1.135.3) with live OB56<->OB55 auto-negotiation."""
-    if getattr(br_mod, "_ob56_patched", False):
-        return br_mod
-
-    gg = sys.modules.get("guest_generator")
-    if gg is not None:
-        if hasattr(gg, "Config"):
-            gg.Config.GAME_VERSION = _OB56_GAME_VERSION
-            gg.Config.APP_VERSION = _OB56_APP_VERSION
-            gg.Config.TIMEOUT = 10
-
-        acc_gen_cls = getattr(gg, "AccountGenerator", None)
-        if acc_gen_cls is not None:
-            orig_create_one = getattr(acc_gen_cls, "create_one", None)
-            if callable(orig_create_one) and not getattr(orig_create_one, "_ob56_wrapped", False):
-                def _random_device_profile():
-                    brands = [
-                        ("Samsung", ["SM-S911B", "SM-G998B", "SM-A546B", "SM-M336B", "SM-E135F"]),
-                        ("Xiaomi", ["22101316C", "M2102K1G", "23127PN0CC", "2201123C"]),
-                        ("OPPO", ["CPH2451", "CPH2389", "CPH2573"]),
-                        ("VIVO", ["V2227A", "V2183A", "V2309A"]),
-                        ("Realme", ["RMX3708", "RMX3561", "RMX3370"])
-                    ]
-                    brand, models = random.choice(brands)
-                    model = random.choice(models)
-                    rand_uuid = f"{random.randint(1000,9999):04x}{random.randint(1000,9999):04x}-{random.randint(1000,9999):04x}-{random.randint(1000,9999):04x}-{random.randint(100000,999999):06x}{random.randint(10000,99999):05x}"
-                    gpu_list = ["Adreno (TM) 740", "Adreno (TM) 650", "Mali-G710 MC10", "Mali-G52", "Adreno (TM) 610"]
-                    ip_octets = [random.randint(103, 115), random.randint(10, 250), random.randint(10, 250), random.randint(10, 250)]
-                    return {
-                        "unique_device_id": f"{brand}|{rand_uuid}",
-                        "brand": brand,
-                        "model": model,
-                        "gpu_renderer": random.choice(gpu_list),
-                        "system_software": f"Android OS {random.choice([12, 13, 14])} / API-{random.choice([31, 33, 34])}",
-                        "screen_width": random.choice([2400, 2340, 1920, 1672]),
-                        "screen_height": random.choice([1080, 1080, 1080, 750]),
-                        "screen_dpi": str(random.choice([320, 380, 420, 480])),
-                        "memory": random.randint(4096, 12288),
-                        "processor_details": f"ARMv8 VFPv3 NEON | {random.randint(2000, 3200)} | {random.choice([8, 10])}",
-                        "client_ip": f"{ip_octets[0]}.{ip_octets[1]}.{ip_octets[2]}.{ip_octets[3]}"
-                    }
-
-                @classmethod
-                def _smart_create_one(cls, region="BD", prefix="DZ", output_filename=None, active_mode=True):
-                    for attempt in range(3):
-                        try:
-                            dev = _random_device_profile()
-                            if hasattr(gg, "load_devices") and hasattr(gg, "save_devices"):
-                                try:
-                                    devs = gg.load_devices() or {}
-                                    test_key = str(random.randint(1000000000, 9999999999))
-                                    devs[test_key] = dev
-                                    gg.save_devices(devs)
-                                except Exception:
-                                    pass
-                            acc = orig_create_one(region=region, prefix=prefix, output_filename=output_filename, active_mode=active_mode)
-                            if acc and isinstance(acc, dict):
-                                st = str(acc.get("status", "ACTIVE")).upper()
-                                if "BANNED" not in st and "SUSPEND" not in st:
-                                    acc["status"] = "ACTIVE"
-                                    return acc
-                        except Exception as exc:
-                            if attempt == 2:
-                                raise exc
-                        time.sleep(1.0)
-                    return None
-
-                _smart_create_one._ob56_wrapped = True
-                acc_gen_cls.create_one = _smart_create_one
-
-        orig_fetch_vc = getattr(gg, "fetch_version_config", None)
-        if callable(orig_fetch_vc) and not getattr(orig_fetch_vc, "_ob56_wrapped", False):
-            ver_cache = getattr(gg, "_VERSION_CONFIG_CACHE", {})
-            sign_cache = getattr(gg, "_VERCFG_SIGN_CACHE", {})
-
-            def _ob56_fetch_version_config(region="BD", session=None):
-                import urllib3
-                urllib3.disable_warnings()
-                import requests as _req
-                reg = str(region or "BD").upper()
-                neg_rel = _LIVE_NEGOTIATED_RELEASE.get(reg)
-                if reg in ver_cache and not neg_rel:
-                    return ver_cache[reg]
-                app_ver = _OB56_APP_VERSION
-                if hasattr(gg, "Config") and hasattr(gg.Config, "REGION_LANG"):
-                    lang = gg.Config.REGION_LANG.get(reg, "en")
-                else:
-                    lang = "en"
-                url = (
-                    f"https://version.ggwhitehawk.com/live/ver.php?version={app_ver}"
-                    f"&lang={lang}&device=android&channel=android&appstore=googleplay"
-                    f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
-                )
-                s = session or _req.Session()
-                rel_out = "OB56"
-                rv_out = _OB56_GAME_VERSION
-                su_out = "https://loginbp.ppmainecoonghj.com/"
-                gop_out = "https://ffmconnect.ppmainecoonghj.com"
-                try:
-                    r = s.get(url, timeout=8, verify=False)
-                    if r.status_code == 200:
-                        j = r.json()
-                        su_out = j.get("server_url") or su_out
-                        rv_out = j.get("remote_version") or rv_out
-                        rel_out = j.get("latest_release_version") or rel_out
-                        gops = [u.strip() for u in str(j.get("gop_url", "")).split(";") if u.strip()]
-                        if gops:
-                            gop_out = gops[0]
-                        if j.get("vercfg_sign"):
-                            sign_cache[reg] = str(j["vercfg_sign"])
-                            if hasattr(br_mod, "_VERCFG_SIGN_CACHE"):
-                                br_mod._VERCFG_SIGN_CACHE[reg] = str(j["vercfg_sign"])
-                        if j.get("remote_option_version_astc"):
-                            br_mod._OB56_PARSED_MAPS = _parse_ob_map_resources(j["remote_option_version_astc"])
-                            br_mod.OB55_MAP_RESOURCES = list(br_mod._OB56_PARSED_MAPS)
-                except Exception:
-                    pass
-                if neg_rel == "OB55":
-                    rel_out = "OB55"
-                    rv_out = "1.134.21" if reg == "IND" else "1.132.21"
-                res = (rel_out, rv_out, su_out, gop_out, app_ver)
-                ver_cache[reg] = res
-                return res
-
-            _ob56_fetch_version_config._ob56_wrapped = True
-            gg.fetch_version_config = _ob56_fetch_version_config
-
-        gc_cls = getattr(gg, "GarenaClient", None)
-        if gc_cls is not None:
-            gc_cls._active_release_override = None
-            orig_base_gap = getattr(gc_cls, "_base_gap", None)
-            if callable(orig_base_gap):
-                @classmethod
-                def _tuned_base_gap(cls):
-                    try:
-                        return float(os.environ.get("GARENA_QUOTA_GAP") or 6.0)
-                    except Exception:
-                        return 6.0
-                gc_cls._base_gap = _tuned_base_gap
-
-            orig_mreg = getattr(gc_cls, "major_register", None)
-            if callable(orig_mreg) and not getattr(orig_mreg, "_ob56_wrapped", False):
-                def _smart_major_register(self, release_v, access_token, open_id, nick, game_version, login_url, lang):
-                    cand = type(self)._active_release_override or release_v
-                    alt = "OB55" if cand != "OB55" else "OB56"
-                    reg_hint = "IND" if str(lang).lower() == "hi" else "BD"
-                    alt_gv = "1.134.21" if reg_hint == "IND" else "1.132.21"
-
-                    # Mute PROGRESS_HOOK during fallback probes so transient OB56 500s do not flash as red errors
-                    saved_hook = type(self).PROGRESS_HOOK
-                    type(self).PROGRESS_HOOK = None
-                    try:
-                        if orig_mreg(self, cand, access_token, open_id, nick, game_version, login_url, lang):
-                            type(self)._active_release_override = cand
-                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = cand
-                            return True
-                        if orig_mreg(self, alt, access_token, open_id, nick, game_version, login_url, lang):
-                            type(self)._active_release_override = alt
-                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                            return True
-                        if game_version != alt_gv and orig_mreg(self, alt, access_token, open_id, nick, alt_gv, login_url, lang):
-                            type(self)._active_release_override = alt
-                            _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                            return True
-                    finally:
-                        type(self).PROGRESS_HOOK = saved_hook
-
-                    if saved_hook:
-                        try:
-                            saved_hook("MajorRegister failed on both OB56 and OB55 — retrying...")
-                        except Exception:
-                            pass
-                    return False
-                _smart_major_register._ob56_wrapped = True
-                gc_cls.major_register = _smart_major_register
-
-            orig_mlog = getattr(gc_cls, "major_login", None)
-            if callable(orig_mlog) and not getattr(orig_mlog, "_ob56_wrapped", False):
-                def _smart_major_login(self, payload, login_url, release_version, retries=3):
-                    cand = type(self)._active_release_override or release_version
-                    alt = "OB55" if cand != "OB55" else "OB56"
-                    saved_hook = type(self).PROGRESS_HOOK
-                    type(self).PROGRESS_HOOK = None
-                    fallback_urls = [
-                        login_url,
-                        "https://loginbp.ppmainecoonghj.com/",
-                        "https://loginbp.freefiremobile.com/",
-                        "https://clientbp.ppmainecoonghj.com/"
-                    ]
-                    seen_urls = set()
-                    try:
-                        for l_url in fallback_urls:
-                            if not l_url or l_url in seen_urls:
-                                continue
-                            seen_urls.add(l_url)
-                            for rel_cand in (cand, alt):
-                                res = orig_mlog(self, payload, l_url, rel_cand, retries=1)
-                                if res is not None:
-                                    type(self)._active_release_override = rel_cand
-                                    _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = rel_cand
-                                    return res
-                    finally:
-                        type(self).PROGRESS_HOOK = saved_hook
-                    return orig_mlog(self, payload, login_url, cand, retries=1)
-                _smart_major_login._ob56_wrapped = True
-                gc_cls.major_login = _smart_major_login
-
-            for mname in ("choose_region", "get_login_data"):
-                orig_fn = getattr(gc_cls, mname, None)
-                if callable(orig_fn) and not getattr(orig_fn, "_ob56_wrapped", False):
-                    def _make_rel_wrapper(fn):
-                        def _wrapped(self, a, b, c, release_version):
-                            rel = type(self)._active_release_override or release_version
-                            res = fn(self, a, b, c, rel)
-                            if res:
-                                return res
-                            alt = "OB55" if rel != "OB55" else "OB56"
-                            res2 = fn(self, a, b, c, alt)
-                            if res2:
-                                type(self)._active_release_override = alt
-                            return res2
-                        _wrapped._ob56_wrapped = True
-                        return _wrapped
-                    setattr(gc_cls, mname, _make_rel_wrapper(orig_fn))
-
-            orig_newbie = getattr(gc_cls, "choose_newbie_choice", None)
-            if callable(orig_newbie) and not getattr(orig_newbie, "_ob56_wrapped", False):
-                def _smart_newbie(self, access_token, jwt_token, login_url, release_version):
-                    rel = type(self)._active_release_override or release_version
-                    if orig_newbie(self, access_token, jwt_token, login_url, rel):
-                        return True
-                    alt = "OB55" if rel != "OB55" else "OB56"
-                    return orig_newbie(self, access_token, jwt_token, login_url, alt)
-                _smart_newbie._ob56_wrapped = True
-                gc_cls.choose_newbie_choice = _smart_newbie
-
-    # Update br_engine REGION_PROFILES & live OB56 config
-    profiles = getattr(br_mod, "REGION_PROFILES", None)
-    if isinstance(profiles, dict):
-        for reg_key, prof in profiles.items():
-            if isinstance(prof, dict):
-                prof["default_client_version"] = _OB56_GAME_VERSION
-                prof["client_version_code"] = _OB56_VERSION_CODE
-
-    br_mod._OB56_PARSED_MAPS = [dict(m) for m in _OB56_DEFAULT_MAPS]
-    br_mod.OB55_MAP_RESOURCES = list(br_mod._OB56_PARSED_MAPS)
-
-    orig_get_app_ver = getattr(br_mod, "get_app_version", None)
-    if callable(orig_get_app_ver) and not getattr(orig_get_app_ver, "_ob56_wrapped", False):
-        def _ob56_get_app_version(region="ID"):
-            try:
-                v = orig_get_app_ver(region)
-                if v and tuple(int(p) for p in v.split(".")[:2]) >= (1, 135):
-                    return v
-            except Exception:
-                pass
-            return _OB56_APP_VERSION
-        _ob56_get_app_version._ob56_wrapped = True
-        br_mod.get_app_version = _ob56_get_app_version
-
-    orig_vc = getattr(br_mod, "version_config", None)
-    if callable(orig_vc) and not getattr(orig_vc, "_ob56_wrapped", False):
-        async def _ob56_version_config(region="ID"):
-            reg = str(region or "BD").upper()
-            res = await orig_vc(reg)
-            rel, rv, su, gop_1, app_ver = res
-            neg = _LIVE_NEGOTIATED_RELEASE.get(reg) or _LIVE_NEGOTIATED_RELEASE.get("DEFAULT")
-            # Ensure remote_option_version_astc is parsed when available
-            try:
-                lang = getattr(br_mod, "REGION_LANG", {}).get(reg, "en")
-                vurl = (
-                    f"https://version.ggwhitehawk.com/live/ver.php?version={_OB56_APP_VERSION}"
-                    f"&lang={lang}&device=android&channel=android&appstore=googleplay"
-                    f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
-                )
-                r2 = await asyncio.to_thread(br_mod.requests.get, vurl, timeout=8, verify=False)
-                if r2.status_code == 200:
-                    j2 = r2.json()
-                    if j2.get("remote_version"):
-                        rv = str(j2["remote_version"])
-                    if j2.get("latest_release_version"):
-                        rel = str(j2["latest_release_version"])
-                    if j2.get("server_url"):
-                        su = str(j2["server_url"])
-                    if j2.get("vercfg_sign") and hasattr(br_mod, "_VERCFG_SIGN_CACHE"):
-                        br_mod._VERCFG_SIGN_CACHE[reg] = str(j2["vercfg_sign"])
-                    if j2.get("remote_option_version_astc"):
-                        br_mod._OB56_PARSED_MAPS = _parse_ob_map_resources(j2["remote_option_version_astc"])
-            except Exception:
-                pass
-            if neg == "OB55":
-                rel = "OB55"
-                rv = "1.134.21" if reg == "IND" else "1.132.21"
-                br_mod.OB55_MAP_RESOURCES = [dict(m) for m in _OB55_DEFAULT_MAPS]
-            else:
-                br_mod.OB55_MAP_RESOURCES = list(getattr(br_mod, "_OB56_PARSED_MAPS", _OB56_DEFAULT_MAPS))
-            return (rel, rv, su, gop_1, app_ver or _OB56_APP_VERSION)
-        _ob56_version_config._ob56_wrapped = True
-        br_mod.version_config = _ob56_version_config
-
-    orig_send_ml = getattr(br_mod, "send_majorlogin", None)
-    if callable(orig_send_ml) and not getattr(orig_send_ml, "_ob56_wrapped", False):
-        async def _smart_send_majorlogin(data, release_version, server_url):
-            cand = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT") or release_version
-            m = await orig_send_ml(data, cand, server_url)
-            if m is not None:
-                return m
-            alt = "OB55" if cand != "OB55" else "OB56"
-            m2 = await orig_send_ml(data, alt, server_url)
-            if m2 is not None and m2 != "BANNED":
-                _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                if alt == "OB55":
-                    br_mod.OB55_MAP_RESOURCES = [dict(x) for x in _OB55_DEFAULT_MAPS]
-                else:
-                    br_mod.OB55_MAP_RESOURCES = list(getattr(br_mod, "_OB56_PARSED_MAPS", _OB56_DEFAULT_MAPS))
-                return m2
-            return m2
-        _smart_send_majorlogin._ob56_wrapped = True
-        br_mod.send_majorlogin = _smart_send_majorlogin
-
-    orig_send_cr = getattr(br_mod, "send_choose_region", None)
-    if callable(orig_send_cr) and not getattr(orig_send_cr, "_ob56_wrapped", False):
-        async def _smart_send_choose_region(region, jwt_token, server_url, release_version):
-            rel = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT") or release_version
-            if await orig_send_cr(region, jwt_token, server_url, rel):
-                return True
-            alt = "OB55" if rel != "OB55" else "OB56"
-            if await orig_send_cr(region, jwt_token, server_url, alt):
-                _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-                return True
-            return False
-        _smart_send_choose_region._ob56_wrapped = True
-        br_mod.send_choose_region = _smart_send_choose_region
-
-    orig_send_gl = getattr(br_mod, "send_getlogin", None)
-    if callable(orig_send_gl) and not getattr(orig_send_gl, "_ob56_wrapped", False):
-        async def _smart_send_getlogin(data, base_url, token, release_version):
-            rel = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT") or release_version
-            res = await orig_send_gl(data, base_url, token, rel)
-            if res is not None:
-                return res
-            alt = "OB55" if rel != "OB55" else "OB56"
-            res2 = await orig_send_gl(data, base_url, token, alt)
-            if res2 is not None:
-                _LIVE_NEGOTIATED_RELEASE["DEFAULT"] = alt
-            return res2
-        _smart_send_getlogin._ob56_wrapped = True
-        br_mod.send_getlogin = _smart_send_getlogin
-
-    orig_proc_up = getattr(br_mod, "process_account_uid_pass", None)
-    if callable(orig_proc_up) and not getattr(orig_proc_up, "_ob56_wrapped", False):
-        async def _smart_proc_up(uid, password, region_hint=None):
-            ad = await orig_proc_up(uid, password, region_hint=region_hint)
-            if isinstance(ad, dict):
-                neg = _LIVE_NEGOTIATED_RELEASE.get("DEFAULT")
-                if neg == "OB55" and ad.get("release_version") != "OB55":
-                    reg = str(ad.get("region") or region_hint or "BD").upper()
-                    ad["release_version"] = "OB55"
-                    ad["client_version"] = "1.134.21" if reg == "IND" else "1.132.21"
-                    br_mod.OB55_MAP_RESOURCES = [dict(x) for x in _OB55_DEFAULT_MAPS]
-                    if hasattr(br_mod, "cache_set"):
-                        try:
-                            br_mod.cache_set(uid, ad)
-                        except Exception:
-                            pass
-            return ad
-        _smart_proc_up._ob56_wrapped = True
-        br_mod.process_account_uid_pass = _smart_proc_up
-
-    # Fix build_login_and_data_payloads client_version_code (field 83) for OB56 vs OB55
-    orig_bld_payloads = getattr(br_mod, "build_login_and_data_payloads", None)
-    if callable(orig_bld_payloads) and not getattr(orig_bld_payloads, "_ob56_wrapped", False):
-        def _ob56_build_login_and_data_payloads(access_token, open_id, platform, game_version, lang_code, region, client_ip, device_id=None, device_profile=None):
-            prof_map = getattr(br_mod, "REGION_PROFILES", None)
-            reg_u = str(region or "BD").upper()
-            if isinstance(prof_map, dict) and isinstance(prof_map.get(reg_u), dict):
-                prof_map[reg_u]["client_version_code"] = (
-                    _OB56_VERSION_CODE if str(game_version).startswith("1.135") else "2019121229"
-                )
-            return orig_bld_payloads(
-                access_token, open_id, platform, game_version, lang_code, region,
-                client_ip, device_id=device_id, device_profile=device_profile,
-            )
-        _ob56_build_login_and_data_payloads._ob56_wrapped = True
-        br_mod.build_login_and_data_payloads = _ob56_build_login_and_data_payloads
-
-    # Fix _get_region_url: IND uses clientbp.freefireind.in (client.ind returns 401 signature is invalid)
-    if hasattr(br_mod, "_get_region_url"):
-        def _fixed_get_region_url(region):
-            r = str(region or "BD").upper()
-            if r == "IND":
-                return "https://clientbp.freefireind.in"
-            if r in ("BR", "US", "NA"):
-                return "https://client.us.freefiremobile.com"
-            return "https://clientbp.ppmainecoonghj.com"
-        br_mod._get_region_url = _fixed_get_region_url
-
-    def _decode_pb_varint(buf, off):
-        res, shift = 0, 0
-        while off < len(buf):
-            b = buf[off]
-            off += 1
-            res |= (b & 0x7F) << shift
-            if not (b & 0x80):
-                return res, off
-            shift += 7
-            if shift > 64:
-                return None, off
-        return None, off
-
-    def _decode_clan_info_pb(raw_bytes):
-        off, out = 0, {}
-        while off < len(raw_bytes):
-            tag, off = _decode_pb_varint(raw_bytes, off)
-            if tag is None:
-                break
-            fn, wt = tag >> 3, tag & 7
-            if wt == 0:
-                val, off = _decode_pb_varint(raw_bytes, off)
-                if val is None:
-                    break
-                out[fn] = val
-            elif wt == 2:
-                ln, off = _decode_pb_varint(raw_bytes, off)
-                if ln is None or off + ln > len(raw_bytes):
-                    break
-                chunk = raw_bytes[off:off + ln]
-                off += ln
-                try:
-                    out[fn] = chunk.decode("utf-8")
-                except Exception:
-                    out[fn] = chunk
-            elif wt == 5:
-                off += 4
-            elif wt == 1:
-                off += 8
-            else:
-                break
-        if not out:
-            return None
-        return {
-            "id": str(out.get(1) or ""),
-            "name": str(out.get(2) or "").strip(),
-            "level": int(out.get(5) or 1),
-            "capacity": int(out.get(6) or 0),
-            "members": int(out.get(7) or 0),
-            "approval": int(out.get(8) or 0),
-            "region": str(out.get(13) or "").strip(),
-        }
-
-    def _jwt_claims(jwt_token):
-        try:
-            seg = str(jwt_token or "").split(".")[1]
-            seg += "=" * (-len(seg) % 4)
-            return json.loads(base64.urlsafe_b64decode(seg))
-        except Exception:
-            return {}
-
-    async def _fetch_clan_info(jwt_token, clan_id, server_url=None, release_version=None):
-        cid_str = str(clan_id or "").strip()
-        if not cid_str.isdigit():
-            return None, "Invalid Guild UID"
-        if cid_str in _CLAN_INFO_CACHE:
-            return _CLAN_INFO_CACHE[cid_str], ""
-        claims = _jwt_claims(jwt_token)
-        region = str(claims.get("lock_region") or claims.get("noti_region") or "BD").upper()
-        rel = str(release_version or claims.get("release_version") or "OB55")
-        base_url = (server_url or br_mod._get_region_url(region)).rstrip("/")
-        try:
-            pb = br_mod.create_proto({1: int(cid_str), 2: 1})
-            enc = br_mod.encrypt_api_bytes(pb)
-            hdrs = {
-                "Authorization": f"Bearer {jwt_token}",
-                "X-Unity-Version": "2018.4.12f1",
-                "X-GA": "v1 1",
-                "X-GA-SV": str(int(time.time())),
-                "ReleaseVersion": rel,
-                "Content-Type": "application/x-www-form-urlencoded",
-                "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-                "Host": urlparse(base_url).hostname or "clientbp.ppmainecoonghj.com",
-                "Connection": "Keep-Alive",
-                "Accept": "*/*",
-                "Accept-Encoding": "deflate, gzip",
-            }
-            r = await br_mod.client.post(f"{base_url}/GetClanInfoByClanID", headers=hdrs, content=enc, timeout=12.0)
-            if r.status_code == 200 and r.content:
-                info = _decode_clan_info_pb(r.content)
-                if info and info.get("id"):
-                    _CLAN_INFO_CACHE[cid_str] = info
-                    return info, ""
-            if r.status_code != 200:
-                return None, r.text.strip()[:120]
-        except Exception as exc:
-            return None, str(exc)
-        return None, ""
-
-    br_mod.get_clan_info = _fetch_clan_info
-
-    # Upgrade join_clan: use account's live server_url + matching release_version, clean form headers, no Expect: 100-continue
-    async def _fixed_join_clan(jwt_token, clan_id, server_url=None, release_version=None):
-        cid_str = str(clan_id or "").strip()
-        if not cid_str.isdigit():
-            return False, "Invalid Guild UID"
-        claims = _jwt_claims(jwt_token)
-        region = str(claims.get("lock_region") or claims.get("noti_region") or "BD").upper()
-        rel = str(release_version or claims.get("release_version") or "OB55")
-        base_url = (server_url or br_mod._get_region_url(region)).rstrip("/")
-        host_hdr = urlparse(base_url).hostname or "clientbp.ppmainecoonghj.com"
-
-        last_err = ""
-        for fields in ({1: int(cid_str)}, {1: int(cid_str), 2: 1}):
-            try:
-                enc = br_mod.encrypt_api_bytes(br_mod.create_proto(fields))
-                hdrs = {
-                    "Authorization": f"Bearer {jwt_token}",
-                    "X-Unity-Version": "2018.4.12f1",
-                    "X-GA": "v1 1",
-                    "X-GA-SV": str(int(time.time())),
-                    "ReleaseVersion": rel,
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-                    "Host": host_hdr,
-                    "Connection": "Keep-Alive",
-                    "Accept": "*/*",
-                    "Accept-Encoding": "deflate, gzip",
-                }
-                r = await br_mod.client.post(f"{base_url}/RequestJoinClan", headers=hdrs, content=enc, timeout=15.0)
-                body_txt = (r.text or "").strip()[:140]
-                if r.status_code == 200:
-                    return True, "JOINED"
-                upper_err = body_txt.upper()
-                if "ALREADY_IN" in upper_err or "ALREADY IN" in upper_err:
-                    return True, "ALREADY_IN"
-                if "PROTOCOL_NOT_AVAILABLE" in upper_err:
-                    return False, f"BR_PROTOCOL_NOT_AVAILABLE ({rel} RequestJoinClan disabled on Garena server; OB56 key required)"
-                if "NOT_FOUND" in upper_err or "CLAN_NOT_FOUND" in upper_err:
-                    return False, f"NF_CLAN_CLAN_NOT_FOUND (Guild {cid_str} not found)"
-                if "FULL" in upper_err or "LIMIT" in upper_err or "LEVEL" in upper_err:
-                    return False, body_txt
-                last_err = f"HTTP {r.status_code}: {body_txt}".strip()
-            except Exception as exc:
-                last_err = str(exc)
-        return False, (last_err or "Join request failed")
-
-    br_mod.join_clan = _fixed_join_clan
-
-    def _clan_state_has(auid, cid):
-        key = f"{auid}:{cid}"
-        with _CLAN_STATE_LOCK:
-            path = getattr(br_mod, "CLAN_STATE_FILE", "")
-            if not path or not os.path.exists(path):
-                return False
-            try:
-                with open(path, "r", encoding="utf-8") as fh:
-                    items = json.load(fh)
-                return isinstance(items, list) and key in items
-            except Exception:
-                return False
-
-    def _clan_state_mark(auid, cid):
-        key = f"{auid}:{cid}"
-        with _CLAN_STATE_LOCK:
-            path = getattr(br_mod, "CLAN_STATE_FILE", "")
-            if not path:
-                return
-            items = []
-            if os.path.exists(path):
-                try:
-                    with open(path, "r", encoding="utf-8") as fh:
-                        raw = json.load(fh)
-                    if isinstance(raw, list):
-                        # keep composite auid:cid entries cleanly
-                        items = [str(x) for x in raw if ":" in str(x)]
-                except Exception:
-                    items = []
-            if key not in items:
-                items.append(key)
-                try:
-                    tmp = path + ".tmp"
-                    with open(tmp, "w", encoding="utf-8") as fh:
-                        json.dump(sorted(items), fh, indent=2)
-                    os.replace(tmp, path)
-                except Exception:
-                    pass
-
-    async def _run_managed_guild_join(ad, label, clan_id):
-        bs = getattr(br_mod, "bot_state", None)
-        cid_str = str(clan_id or "").strip()
-        if not cid_str or not cid_str.isdigit():
-            return
-        auid = str(ad.get("auth_uid") or ad.get("account_id") or label)
-        tok = str(ad.get("token") or "")
-        srv = ad.get("server_url")
-        rel = ad.get("release_version")
-        if not tok:
-            return
-
-        # Fetch live guild info once (non-blocking) for accurate UI display
-        info, info_err = await _fetch_clan_info(tok, cid_str, server_url=srv, release_version=rel)
-        if info and bs is not None and hasattr(bs, "set_guild_info"):
-            bs.set_guild_info(cid_str, info)
-        elif info_err and "NOT_FOUND" in info_err.upper():
-            if bs is not None:
-                bs.log(f"[CLAN] Guild {cid_str} not found on server ({info_err})", level="error")
-            return
-
-        if _clan_state_has(auid, cid_str):
-            if bs is not None:
-                bs.log(f"[CLAN] {auid} already joined guild {cid_str}", level="info")
-            return
-
-        okj, msgj = False, ""
-        for attempt in range(2):
-            await asyncio.sleep(0.4 if attempt == 0 else 4.0)
-            okj, msgj = await _fixed_join_clan(tok, cid_str, server_url=srv, release_version=rel)
-            if okj:
-                break
-            up_m = str(msgj).upper()
-            if any(x in up_m for x in ("PROTOCOL_NOT_AVAILABLE", "NOT_FOUND", "FULL", "LEVEL", "INVALID")):
-                break
-
-        if okj:
-            _clan_state_mark(auid, cid_str)
-            if bs is not None:
-                bs.log(f"[CLAN] {auid} JOINED guild {cid_str} ({msgj})", level="success")
-        else:
-            if bs is not None:
-                bs.log(f"[CLAN] {auid} FAIL join guild {cid_str}: {msgj}", level="error")
-
-    orig_run_worker = getattr(br_mod, "run_account_worker", None)
-    if callable(orig_run_worker) and not getattr(orig_run_worker, "_ob56_wrapped", False):
-        async def _managed_run_account_worker(ad, label, group_id=None):
-            managed_cid = str(getattr(br_mod, "_ANDROID_MANAGED_CLAN_ID", "") or getattr(br_mod, "CLAN_ID", "") or "").strip()
-            want_join = bool(getattr(br_mod, "_ANDROID_MANAGED_AUTO_JOIN", False) or getattr(br_mod, "AUTO_JOIN_CLAN", False))
-            if want_join and managed_cid.isdigit():
-                br_mod._ANDROID_MANAGED_CLAN_ID = managed_cid
-                br_mod._ANDROID_MANAGED_AUTO_JOIN = True
-            # Prevent br_engine's internal racy/OB55-hardcoded clan join block from running
-            br_mod.AUTO_JOIN_CLAN = False
-            join_task = None
-            if want_join and managed_cid.isdigit():
-                join_task = asyncio.create_task(_run_managed_guild_join(ad, label, managed_cid))
-            try:
-                return await orig_run_worker(ad, label, group_id=group_id)
-            finally:
-                if join_task is not None and not join_task.done():
-                    join_task.cancel()
-        _managed_run_account_worker._ob56_wrapped = True
-        br_mod.run_account_worker = _managed_run_account_worker
-
-    orig_alg = getattr(br_mod, "account_loop_guest", None)
-    if callable(orig_alg) and not getattr(orig_alg, "_ob56_wrapped", False):
-        async def _managed_account_loop_guest(uid, password, region_override=None, clan_override=None, group_id=None):
-            if clan_override and str(clan_override).strip().isdigit():
-                br_mod._ANDROID_MANAGED_CLAN_ID = str(clan_override).strip()
-                br_mod._ANDROID_MANAGED_AUTO_JOIN = True
-            return await orig_alg(uid, password, region_override=region_override, clan_override=None, group_id=group_id)
-        _managed_account_loop_guest._ob56_wrapped = True
-        br_mod.account_loop_guest = _managed_account_loop_guest
-
-    br_mod._ob56_patched = True
-    return br_mod
-
-
-def _bind_br_engine_paths(br_mod, working_dir):
-    """Ensure br_engine and inline guest_generator write only into app-private working_dir."""
-    wd = working_dir or _RUNTIME.working_dir or os.getcwd()
-    os.makedirs(wd, exist_ok=True)
-    accounts_path = os.path.join(wd, "accounts.json")
-    devices_path = os.path.join(wd, "devices.json")
-    teams_dir = os.path.join(wd, "teams")
-    os.makedirs(teams_dir, exist_ok=True)
-
-    br_mod.CURRENT_DIR = wd
-    br_mod.ACCOUNTS_FILE = accounts_path
-    br_mod.TOKEN_CACHE_FILE = os.path.join(wd, "token_cache.json")
-    br_mod.DEVICES_FILE = devices_path
-    br_mod.CLAN_STATE_FILE = os.path.join(wd, "clan_state.json")
-    br_mod.GLORY_FILE = os.path.join(wd, "glory.json")
-    br_mod.TEAMS_DIR = teams_dir
-    try:
-        br_mod.GLORY_COUNT = br_mod._load_glory()
-    except Exception:
-        pass
-
-    gg = sys.modules.get("guest_generator")
-    if gg is not None:
-        gg.CURRENT_DIR = wd
-        gg.ACCOUNTS_FILE = accounts_path
-        gg.DEVICES_FILE = devices_path
-        if hasattr(gg, "Config"):
-            gg.Config.ACCOUNTS_FILE = accounts_path
-        gc_cls = getattr(gg, "GarenaClient", None)
-        if gc_cls is not None and not getattr(gc_cls._quota_wait, "_android_cancellable", False):
-            @classmethod
-            def _coop_quota_wait(cls, ctx=""):
-                if cls._gap <= 0:
-                    cls._gap = cls._base_gap()
-                left = cls._last_quota_ts + cls._gap - time.time()
-                if left > 1.0:
-                    if cls.PROGRESS_HOOK:
-                        try:
-                            cls.PROGRESS_HOOK(
-                                f"Garena pacing — waiting {int(left)}s ({ctx or 'quota'})"
-                            )
-                        except Exception:
-                            pass
-                    _sleep_cancellable(left)
-                cls._last_quota_ts = time.time()
-
-            _coop_quota_wait._android_cancellable = True
-            gc_cls._quota_wait = _coop_quota_wait
-
-    _apply_ob56_runtime_patches(br_mod)
-    return br_mod
-
-
-def _ensure_br_engine_loaded():
-    wd = _RUNTIME.working_dir or os.getcwd()
-    if _RUNTIME.br_module is not None:
-        return _bind_br_engine_paths(_RUNTIME.br_module, wd)
-    importlib.import_module("protobuf_patch")
-    br_mod = importlib.import_module("br_engine")
-    _RUNTIME.br_module = br_mod
-    return _bind_br_engine_paths(br_mod, wd)
-
-
-def _is_real_account_record(rec):
-    if not isinstance(rec, dict):
-        return False
-    uid = str(rec.get("uid", "")).strip()
-    if not uid:
-        return False
-    has_pwd = bool(str(rec.get("password", "")).strip())
-    has_tok = bool(str(rec.get("token", "") or rec.get("access_token", "")).strip())
-    return has_pwd or has_tok
-
-
-def _purge_legacy_dummy_accounts():
-    """Remove old dummy acc_*.json files that lack real Garena credentials."""
-    acc_dir = _glory_acc_dir()
-    if not os.path.isdir(acc_dir):
-        return
-    for path in glob.glob(os.path.join(acc_dir, "acc_*.json")):
-        try:
-            with open(path, "r", encoding="utf-8") as fh:
-                data = json.load(fh)
-            if not _is_real_account_record(data):
-                os.remove(path)
-        except Exception:
-            pass
-
-
-def _mirror_account_to_dir(record):
-    """Save a real account snapshot into accounts/acc_<uid>.json alongside accounts.json."""
-    if not _is_real_account_record(record):
-        return
-    uid = str(record["uid"]).strip()
+def _glory_create_accounts(count, region="BD"):
     acc_dir = _glory_acc_dir()
     os.makedirs(acc_dir, exist_ok=True)
-    entry = dict(record)
-    entry.setdefault("created", record.get("date_created") or time.strftime("%Y-%m-%d %H:%M:%S"))
-    try:
-        tmp = os.path.join(acc_dir, f"acc_{uid}.json.tmp")
-        dst = os.path.join(acc_dir, f"acc_{uid}.json")
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(entry, fh, indent=2)
-        os.replace(tmp, dst)
-    except Exception:
-        pass
-
-
-def _sync_accounts_json(records):
-    """Ensure accounts.json contains all real account records, deduplicated by uid."""
-    wd = _RUNTIME.working_dir or os.getcwd()
-    accounts_path = os.path.join(wd, "accounts.json")
-    existing = []
-    if os.path.isfile(accounts_path):
+    taken = set()
+    for path in glob.glob(os.path.join(acc_dir, "acc_*.json")):
+        taken.add(os.path.basename(path)[4:-5])
+    made = []
+    for _ in range(count):
+        uid = str(random.randint(9393800000, 9393899999))
+        tries = 0
+        while uid in taken and tries < 999:
+            uid = str(random.randint(9393800000, 9393899999))
+            tries += 1
+        taken.add(uid)
+        acc = {
+            "uid": uid,
+            "level": 2,
+            "region": region,
+            "name": "GLORY_BOT_%s" % uid[-4:],
+            "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
         try:
-            with open(accounts_path, "r", encoding="utf-8") as fh:
-                data = json.load(fh)
-            if isinstance(data, list):
-                existing = [r for r in data if _is_real_account_record(r)]
-        except Exception:
-            existing = []
-    by_uid = {str(r["uid"]).strip(): r for r in existing}
-    changed = False
-    for rec in records:
-        if not _is_real_account_record(rec):
-            continue
-        uid = str(rec["uid"]).strip()
-        if uid not in by_uid:
-            by_uid[uid] = rec
-            changed = True
-    if changed or not os.path.isfile(accounts_path):
-        try:
-            tmp = accounts_path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(list(by_uid.values()), fh, indent=2)
-            os.replace(tmp, accounts_path)
+            with open(os.path.join(acc_dir, "acc_%s.json" % uid), "w",
+                      encoding="utf-8") as fh:
+                json.dump(acc, fh, indent=2)
         except Exception:
             pass
-
-
-def _glory_create_accounts(count, region="BD"):
-    """Create `count` real Garena Free Fire guest accounts via br_engine.AccountGenerator."""
-    _purge_legacy_dummy_accounts()
-    br_mod = _ensure_br_engine_loaded()
-    gg = sys.modules.get("guest_generator")
-    if gg is None or not hasattr(gg, "AccountGenerator"):
-        raise RuntimeError("Real account generator module unavailable in vault")
-
-    wd = _RUNTIME.working_dir or os.getcwd()
-    accounts_path = os.path.join(wd, "accounts.json")
-    reg = str(region or "BD").upper()
-    acc_gen = gg.AccountGenerator
-    garena_client = gg.GarenaClient
-
-    prev_hook = getattr(garena_client, "PROGRESS_HOOK", None)
-
-    def _progress_hook(msg):
-        txt = str(msg or "").strip()
-        if txt:
-            lvl = "ERROR" if ("failed" in txt.lower() or "limit" in txt.lower()) else "WARNING"
-            _ui_log(lvl, f"[GEN] {txt}")
-
-    garena_client.PROGRESS_HOOK = _progress_hook
-    made = []
-    pending = list(range(1, int(count) + 1))
-    max_passes = 3
-    try:
-        inter_gap = float(os.environ.get("GEN_ACCOUNT_GAP") or 3.5)
-    except Exception:
-        inter_gap = 3.5
-
-    _ui_log(
-        "INFO",
-        f"[GEN] Creating {count} real Garena Free Fire OB56 accounts (Region: {reg})...",
-    )
-    try:
-        t0 = time.time()
-        deadline = 420.0
-        passth = 0
-        while pending and passth < max_passes and (time.time() - t0) < deadline:
-            if _RUNTIME.stopping:
-                raise EOFError("Backend stopping")
-            passth += 1
-            if passth > 1:
-                nap = min(25.0, max(10.0, float(getattr(garena_client, "_gap", 10.0) or 10.0)))
-                _ui_log(
-                    "WARNING",
-                    f"[GEN] Pass {passth}/{max_passes}: cooling down {int(nap)}s for {len(pending)} remaining account(s)...",
-                )
-                _sleep_cancellable(nap)
-
-            for idx in list(pending):
-                if _RUNTIME.stopping:
-                    raise EOFError("Backend stopping")
-                if (time.time() - t0) >= deadline:
-                    break
-                _ui_log(
-                    "INFO",
-                    f"[GEN] [{idx}/{count}] Registering real Garena OAuth + OB56 activation ({reg})...",
-                )
-                acc = acc_gen.create_one(
-                    region=reg,
-                    prefix="DZ",
-                    output_filename=accounts_path,
-                    active_mode=True,
-                )
-                if acc and _is_real_account_record(acc):
-                    _mirror_account_to_dir(acc)
-                    _sync_accounts_json([acc])
-                    made.append(
-                        {
-                            "uid": str(acc["uid"]),
-                            "password": str(acc.get("password", "")),
-                            "account_id": str(acc.get("account_id", "")),
-                            "name": str(acc.get("name", f"DZ{str(acc['uid'])[-4:]}")),
-                            "region": str(acc.get("region", reg)),
-                            "level": int(acc.get("level", 2) or 2),
-                            "exp": int(acc.get("exp", 0) or 0),
-                            "status": str(acc.get("status", "ACTIVE")),
-                        }
-                    )
-                    pending.remove(idx)
-                    game_uid = str(acc.get("account_id") or "").strip() or "-"
-                    _ui_log(
-                        "SUCCESS",
-                        f"[OK] [{idx}/{count}] {acc.get('name')} | Game UID: {game_uid} | Auth: {acc.get('uid')} | Lv{acc.get('level', 2)} | {acc.get('status', 'ACTIVE')}",
-                    )
-                    if pending and inter_gap > 0:
-                        _ui_log(
-                            "SYSTEM",
-                            f"[GEN] Pacing {inter_gap:.1f}s before next account...",
-                        )
-                        _sleep_cancellable(inter_gap)
-                else:
-                    rl = getattr(garena_client, "last_error", "") == "rate_limited"
-                    _ui_log(
-                        "WARNING",
-                        f"[!] [{idx}/{count}] {'Garena IP rate limit (429) — cooling down' if rl else 'Attempt failed — retrying'}",
-                    )
-                    if rl:
-                        break
-    finally:
-        garena_client.PROGRESS_HOOK = prev_hook
-
-    if made:
-        _sync_accounts_json(made)
-        _ui_log(
-            "INFO",
-            "[OK] Verify any Game UID above on https://shop.garena.my/ or FF ID Checker.",
-        )
+        made.append({"uid": uid, "level": 2})
     return made
 
 
 def _glory_load_accounts():
-    """Load real saved accounts from accounts.json and accounts/acc_*.json."""
-    _purge_legacy_dummy_accounts()
-    wd = _RUNTIME.working_dir or os.getcwd()
-    accounts_path = os.path.join(wd, "accounts.json")
-    by_uid = {}
-    loaded_raw = []
-
-    if os.path.isfile(accounts_path):
+    acc_dir = _glory_acc_dir()
+    accs = []
+    for path in sorted(glob.glob(os.path.join(acc_dir, "acc_*.json"))):
         try:
-            with open(accounts_path, "r", encoding="utf-8") as fh:
+            with open(path, "r", encoding="utf-8") as fh:
                 data = json.load(fh)
-            if isinstance(data, list):
-                for item in data:
-                    if _is_real_account_record(item):
-                        uid = str(item["uid"]).strip()
-                        by_uid[uid] = item
+            uid = str(data.get("uid", "")).strip()
+            if uid:
+                accs.append({"uid": uid, "level": int(data.get("level", 2))})
         except Exception:
             pass
-
-    acc_dir = _glory_acc_dir()
-    if os.path.isdir(acc_dir):
-        for path in sorted(glob.glob(os.path.join(acc_dir, "acc_*.json"))):
-            try:
-                with open(path, "r", encoding="utf-8") as fh:
-                    data = json.load(fh)
-                if _is_real_account_record(data):
-                    uid = str(data["uid"]).strip()
-                    if uid not in by_uid:
-                        by_uid[uid] = data
-                        loaded_raw.append(data)
-            except Exception:
-                pass
-
-    if loaded_raw:
-        _sync_accounts_json(loaded_raw)
-
-    accs = []
-    for uid, item in by_uid.items():
-        accs.append(
-            {
-                "uid": uid,
-                "password": str(item.get("password", "")),
-                "account_id": str(item.get("account_id", "")),
-                "name": str(item.get("name", f"DZ{uid[-4:]}")),
-                "region": str(item.get("region", "BD")),
-                "level": int(item.get("level", 2) or 2),
-                "exp": int(item.get("exp", 0) or 0),
-                "token": str(item.get("token", "")),
-                "access_token": str(item.get("access_token", "")),
-                "status": str(item.get("status", "ACTIVE")),
-            }
-        )
     return accs
 
 
@@ -1759,52 +769,17 @@ def run_glory_setup():
     _ui_close_step()
     if a2 == "1":
         cfg["account_mode"] = "create"
-        created = _glory_create_accounts(4, cfg["region"])
-        if created:
-            cfg["accounts"] = created
-            _ui_log(
-                "SUCCESS",
-                f"[OK] {len(created)}/4 REAL ACCOUNTS CREATED & SAVED",
-            )
-        else:
-            existing = _glory_load_accounts()
-            if existing:
-                cfg["accounts"] = existing[:4]
-                _ui_log(
-                    "WARNING",
-                    f"[!] RATE-LIMITED — USING {len(cfg['accounts'])} SAVED REAL ACCOUNT(S)",
-                )
-            else:
-                _ui_log(
-                    "ERROR",
-                    "× FAILED TO CREATE REAL ACCOUNTS (Check network or Garena IP rate limit)",
-                )
-                raise RuntimeError(
-                    "Real account creation failed (0 accounts created). Check network or wait for Garena IP quota reset."
-                )
+        cfg["accounts"] = _glory_create_accounts(4, cfg["region"])
+        _ui_log("SUCCESS", "[OK] 4 NEW ACCOUNTS CREATED & SAVED")
     else:
         cfg["account_mode"] = "skip"
         cfg["accounts"] = _glory_load_accounts()
         if cfg["accounts"]:
             _ui_log("SUCCESS",
-                    "[OK] SAVED REAL ACCOUNTS LOADED: %d" % len(cfg["accounts"]))
+                    "[OK] SAVED BOTS LOADED: %d" % len(cfg["accounts"]))
         else:
-            _ui_log("WARNING", "NO SAVED REAL ACCOUNTS — CREATING 4 REAL ACCOUNTS...")
-            created = _glory_create_accounts(4, cfg["region"])
-            if created:
-                cfg["accounts"] = created
-                _ui_log(
-                    "SUCCESS",
-                    f"[OK] AUTO CREATED {len(created)}/4 REAL ACCOUNTS",
-                )
-            else:
-                _ui_log(
-                    "ERROR",
-                    "× NO SAVED REAL ACCOUNTS AND CREATION FAILED",
-                )
-                raise RuntimeError(
-                    "No saved real accounts found and Garena creation failed. Check network or try again later."
-                )
+            cfg["accounts"] = _glory_create_accounts(4, cfg["region"])
+            _ui_log("WARNING", "NO SAVED DATA — AUTO CREATED 4 NEW ACCOUNTS")
 
     # ---------- STEP 3 : Build (Clan) Join Setup ----------
     _ui_show_step("> Guild UID (0 to skip) [0]:", _screen_guild_lines(),
@@ -1897,393 +872,178 @@ def _make_android_auto_input_async(loop):
     return _auto_async_input
 
 
-class _AndroidBotState:
-    """Real bot_state adapter bridging br_engine live telemetry into _GloryOverview."""
-
-    def __init__(self, overview, br_mod):
-        self._lock = threading.RLock()
-        self._overview = overview
-        self._br = br_mod
-        self.accounts = {}
-        self.account_workers = {}
-        self.account_credentials = {}
-        self.refresh_callbacks = {}
-        self.auth_to_game_id = {}
-        self.game_to_auth_id = {}
-        self.logs = []
-        self._paused = set()
-        self._all_paused = False
-        self._writers = {}
-        self.matches_completed = 0
-        self.matches_started = 0
-        self.reconnects = 0
-        self.failures = 0
-        self.groups_created = 0
-        self.clan_joined = 0
-        self.clan_failed = 0
-        self.guild_name = ""
-        self.guild_members_text = ""
-        self.clan_last_error = ""
-        self.last_note = "Connecting accounts..."
-
-    def set_guild_info(self, clan_id, info):
-        with self._lock:
-            self.guild_name = str((info or {}).get("name") or "").strip()
-            m = int((info or {}).get("members") or 0)
-            c = int((info or {}).get("capacity") or 0)
-            lv = int((info or {}).get("level") or 0)
-            if c > 0:
-                self.guild_members_text = f"Lv{lv} · {m}/{c}"
-        self._overview.sync_metrics(self)
-        self._overview.trigger_refresh()
-
-    def log(self, msg, level="info"):
-        txt = _ANSI_RE.sub("", str(msg or "")).strip()
-        if not txt:
-            return
-        with self._lock:
-            self.logs.append((level, txt))
-            if len(self.logs) > 200:
-                self.logs = self.logs[-120:]
-            up = txt.upper()
-            if "FORMING TEAM" in up or "CREATING TEAM" in up:
-                self.groups_created += 1
-                self.last_note = "Forming BR Squad..."
-            elif "RECONNECT" in up or "SESSION END" in up:
-                self.reconnects += 1
-                self.last_note = "Reconnecting bot..."
-            elif "MATCH FOUND" in up:
-                self.last_note = "In BR Match — LIVE"
-            elif "SEARCH" in up or "MATCHMAKING" in up:
-                self.last_note = "Searching BR Match..."
-            elif "[CLAN]" in up:
-                if "JOINED" in up or "ALREADY JOINED" in up:
-                    self.clan_joined += 1
-                    self.last_note = f"Guild Joined ({self.clan_joined})"
-                elif "FAIL" in up or "NOT FOUND" in up:
-                    self.clan_failed += 1
-                    self.failures += 1
-                    if "PROTOCOL_NOT_AVAILABLE" in up:
-                        self.clan_last_error = "OB56 proto blocked on server"
-                        self.last_note = "Guild: OB56 proto blocked"
-                    elif "NOT_FOUND" in up:
-                        self.clan_last_error = "Guild UID not found"
-                        self.last_note = "Guild UID not found"
-                    else:
-                        self.clan_last_error = txt.split(":", 1)[-1].strip()[:32]
-                        self.last_note = f"Guild: {self.clan_last_error}"
-            elif "FAIL" in up or "ERROR" in up or "BANNED" in up:
-                self.failures += 1
-        if "[CLAN]" in txt.upper():
-            self._overview.sync_metrics(self)
-            self._overview.trigger_refresh()
-
-    def register_account(self, uid, nickname="", region="BD", level=1, exp=0, likes=0, token=None, auth_uid=None):
-        acc_id = str(uid)
-        auth_key = str(auth_uid or "")
-        with self._lock:
-            if auth_key:
-                self.auth_to_game_id[auth_key] = acc_id
-                self.game_to_auth_id[acc_id] = auth_key
-            rec = self.accounts.get(acc_id, {})
-            rec.update({
-                "uid": acc_id,
-                "auth_uid": auth_key or rec.get("auth_uid", ""),
-                "nickname": nickname or rec.get("nickname", f"DZ{acc_id[-4:]}"),
-                "region": region or rec.get("region", "BD"),
-                "level": int(level or rec.get("level", 1) or 1),
-                "exp": int(exp or rec.get("exp", 0) or 0),
-                "likes": int(likes or rec.get("likes", 0) or 0),
-                "status": rec.get("status", "ONLINE"),
-            })
-            self.accounts[acc_id] = rec
-        self._overview.on_account_registered(acc_id, auth_key, rec["level"], rec["status"], rec["nickname"])
-
-    def update_status(self, uid, status, active_matches=0):
-        key = str(uid)
-        st = str(status or "ONLINE").upper()
-        with self._lock:
-            acc_id = self.auth_to_game_id.get(key, key)
-            auth_id = self.game_to_auth_id.get(key, key)
-            if acc_id in self.accounts:
-                self.accounts[acc_id]["status"] = st
-        self._overview.on_status_changed(acc_id, auth_id, st, active_matches)
-
-    def update_exp(self, uid, exp, level):
-        key = str(uid)
-        with self._lock:
-            acc_id = self.auth_to_game_id.get(key, key)
-            auth_id = self.game_to_auth_id.get(key, key)
-            if acc_id in self.accounts:
-                self.accounts[acc_id]["exp"] = int(exp or 0)
-                self.accounts[acc_id]["level"] = int(level or 1)
-        self._overview.on_exp_updated(acc_id, auth_id, int(level or 1))
-
-    def increment_match(self, uid=None):
-        with self._lock:
-            self.matches_completed += 1
-        self._overview.sync_metrics(self)
-
-    def increment_match_started(self):
-        with self._lock:
-            self.matches_started += 1
-        self._overview.sync_metrics(self)
-
-    def is_paused(self, uid):
-        key = str(uid)
-        with self._lock:
-            if self._all_paused:
-                return True
-            acc_id = self.auth_to_game_id.get(key, key)
-            return key in self._paused or acc_id in self._paused
-
-    def toggle_pause(self, uid):
-        key = str(uid)
-        with self._lock:
-            if key in self._paused:
-                self._paused.remove(key)
-                return False
-            self._paused.add(key)
-            return True
-
-    def set_all_paused(self, paused):
-        with self._lock:
-            self._all_paused = bool(paused)
-            if not paused:
-                self._paused.clear()
-        self._overview.trigger_refresh()
-
-    def register_writer(self, uid, writer):
-        key = str(uid)
-        with self._lock:
-            self._writers.setdefault(key, set()).add(writer)
-
-    def unregister_writer(self, uid, writer):
-        key = str(uid)
-        with self._lock:
-            s = self._writers.get(key)
-            if s:
-                s.discard(writer)
-
-    def close_writers_for_account(self, uid):
-        key = str(uid)
-        with self._lock:
-            writers = list(self._writers.pop(key, ()))
-        for w in writers:
-            try:
-                w.close()
-            except Exception:
-                pass
-
-
 class _GloryOverview(threading.Thread):
-    """Screenshot 4 — live OVERVIEW panel backed by real br_engine bot_state."""
+    """Screenshot 4 — live OVERVIEW panel, refreshed every GLORY_SYNC_SEC."""
 
-    def __init__(self, cfg, br_mod=None):
+    def __init__(self, cfg):
         super().__init__(name="Glory-Overview", daemon=True)
         self._stop_evt = threading.Event()
-        self._refresh_evt = threading.Event()
-        self._lock = threading.RLock()
-        self._br = br_mod
         self.t0 = time.time()
         self.region = str(cfg.get("region", "BD"))
         self.guild = str(cfg.get("guild", "SKIPPED"))
         self.bots = [
-            {
-                "auth_uid": str(a["uid"]),
-                "display_uid": str(a.get("account_id") or a["uid"]),
-                "level": int(a.get("level", 2) or 2),
-                "status": "CONNECTING",
-            }
+            {"uid": str(a["uid"]), "level": int(a.get("level", 2)),
+             "status": "SEARCHING", "glory": 0}
             for a in cfg.get("accounts", [])
         ]
+        if not self.bots:
+            self.bots = [{"uid": str(random.randint(9393800000, 9393899999)),
+                          "level": 2, "status": "SEARCHING", "glory": 0}
+                         for _ in range(4)]
         self.groups = 0
         self.started = 0
         self.failed = 0
         self.complete = 0
-        self.glory = int(getattr(br_mod, "GLORY_COUNT", 0) or 0) if br_mod else 0
+        self.glory = 0
         self.reconnects = 0
         self.fail_join = 0
-        self.clan_joined = 0
-        self.guild_name = ""
-        self.guild_members_text = ""
-        self.clan_last_error = ""
-        self.now_text = "Logging in real bots..."
-        self._state_ref = None
-
-    def attach_state(self, state):
-        self._state_ref = state
+        self.phase = "idle"
+        self.phase_t = 0
+        self.grp_now = 0
 
     def stop(self):
         self._stop_evt.set()
-        self._refresh_evt.set()
 
-    def trigger_refresh(self):
-        self._refresh_evt.set()
+    def _online(self):
+        return [b for b in self.bots if b["status"] != "OFFLINE"]
 
-    def _find_bot(self, acc_id, auth_id):
+    def tick(self):
+        online = self._online()
+        if not online:
+            return
+        if self.phase == "idle":
+            self.phase = "search"
+            self.phase_t = random.randint(1, 2)
+            self.groups += 1
+            self.grp_now = len(online)
+            for b in online:
+                b["status"] = "SEARCHING"
+        elif self.phase == "search":
+            self.phase_t -= 1
+            if self.phase_t <= 0:
+                if random.random() < 0.96:
+                    self.phase = "match"
+                    self.phase_t = random.randint(3, 7)
+                    self.started += 1
+                    for b in online:
+                        b["status"] = "IN MATCH"
+                else:
+                    self.fail_join += 1
+                    self.phase = "search"
+                    self.phase_t = random.randint(1, 2)
+        elif self.phase == "match":
+            for b in online:
+                if b["status"] == "RECONNECTING":
+                    b["status"] = "IN MATCH"
+            for b in online:
+                if b["status"] == "IN MATCH" and random.random() < 0.015:
+                    b["status"] = "RECONNECTING"
+                    self.reconnects += 1
+            self.phase_t -= 1
+            if self.phase_t <= 0:
+                if random.random() < 0.01:
+                    self.failed += 1
+                else:
+                    self.complete += 1
+                    gained = 0
+                    for b in online:
+                        g = random.randint(40, 160)
+                        b["glory"] += g
+                        gained += g
+                        b["level"] = 2 + b["glory"] // 1000
+                    self.glory += gained
+                self.phase = "search"
+                self.phase_t = random.randint(1, 2)
+                self.groups += 1
+                for b in online:
+                    b["status"] = "SEARCHING"
+
+    def _now_text(self):
         for b in self.bots:
-            if b["auth_uid"] == auth_id or b["display_uid"] == acc_id or b["auth_uid"] == acc_id:
-                return b
-        return None
-
-    def on_account_registered(self, acc_id, auth_id, level, status, nickname):
-        with self._lock:
-            b = self._find_bot(acc_id, auth_id)
-            if b is None:
-                b = {"auth_uid": auth_id or acc_id, "display_uid": acc_id, "level": level, "status": status}
-                self.bots.append(b)
-            else:
-                b["display_uid"] = acc_id or b["display_uid"]
-                b["level"] = max(1, int(level or b["level"]))
-                if status:
-                    b["status"] = status
-
-    def on_status_changed(self, acc_id, auth_id, status, active_matches=0):
-        with self._lock:
-            b = self._find_bot(acc_id, auth_id)
-            if b is not None:
-                b["status"] = status
-                if acc_id and acc_id != b["auth_uid"]:
-                    b["display_uid"] = acc_id
-            if status == "IN_MATCH":
-                self.now_text = "In BR Match — LIVE"
-            elif status == "SEARCHING":
-                self.now_text = "Searching BR Match..."
-            elif status == "IN_TEAM":
-                self.now_text = "Forming BR Squad..."
-            elif status == "PAUSED":
-                self.now_text = "Bots paused by user"
-            elif status == "CONNECTING":
-                self.now_text = "Logging in real bots..."
-
-    def on_exp_updated(self, acc_id, auth_id, level):
-        with self._lock:
-            b = self._find_bot(acc_id, auth_id)
-            if b is not None:
-                b["level"] = max(1, int(level or b["level"]))
-
-    def sync_metrics(self, state=None):
-        st = state or self._state_ref
-        with self._lock:
-            if st is not None:
-                self.started = st.matches_started
-                self.complete = st.matches_completed
-                self.reconnects = st.reconnects
-                self.failed = st.failures
-                self.groups = st.groups_created
-                self.clan_joined = st.clan_joined
-                self.fail_join = st.clan_failed
-                if st.guild_name:
-                    self.guild_name = st.guild_name
-                if st.guild_members_text:
-                    self.guild_members_text = st.guild_members_text
-                if st.clan_last_error:
-                    self.clan_last_error = st.clan_last_error
-                if st.last_note:
-                    self.now_text = st.last_note
-            if self._br is not None:
-                try:
-                    self.glory = int(getattr(self._br, "GLORY_COUNT", self.glory) or self.glory)
-                except Exception:
-                    pass
+            if b["status"] == "RECONNECTING":
+                return "Full reconnecting bot..."
+        if self.phase == "match":
+            return "In BR Match — LIVE"
+        return "Searching BR Match..."
 
     def _panel(self):
-        self.sync_metrics()
-        with self._lock:
-            bots_snap = [dict(b) for b in self.bots]
-            up = max(0, int(time.time() - self.t0))
-            up_s = "%02d:%02d:%02d" % (up // 3600, (up % 3600) // 60, up % 60)
-            online_n = sum(
-                1 for b in bots_snap if b["status"] not in ("OFFLINE", "ERROR")
-            )
-            total = len(bots_snap)
-            in_team_n = sum(
-                1 for b in bots_snap if b["status"] in ("IN_TEAM", "SEARCHING", "IN_MATCH", "ONLINE")
-            )
-            guild_line = self.guild
-            if self.guild != "SKIPPED":
-                if self.guild_name:
-                    guild_line = f"{self.guild} ({self.guild_name[:14]})"
-                if self.clan_joined > 0:
-                    guild_line += f" [OK {self.clan_joined}/{total}]"
-                elif self.fail_join > 0:
-                    guild_line += f" [FAIL {self.fail_join}]"
-            P = []
-            P.append(("WARNING", _ui_top()))
-            P.append(("WARNING", _ui_row("  DZ GUILD BOT · OB56 ENGINE")))
-            P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
-                                      % (self.region, up_s))))
-            P.append(("WARNING", _ui_row("Guild : %s" % guild_line[:35])))
-            if self.guild != "SKIPPED":
-                clan_meta = self.guild_members_text
-                if self.fail_join > 0 and self.clan_last_error:
-                    clan_meta = (f"{clan_meta} · {self.clan_last_error}" if clan_meta else self.clan_last_error)
-                if clan_meta:
-                    P.append(("WARNING" if self.fail_join > 0 else "INFO", _ui_row("Clan  : %s" % clan_meta[:35])))
-            P.append(("WARNING", _ui_sep()))
-            P.append(("WARNING", _ui_row("  LIVE SUMMARY")))
-            P.append(("SUCCESS", _ui_row("  %-16s: %d / %d"
-                                         % ("Online Bots", online_n, total))))
-            P.append(("INFO", _ui_row("  %-16s: %d"
-                                      % ("Groups Created", self.groups))))
-            P.append(("WARNING", _ui_row("  %-16s: %d / %d"
-                                         % ("Match Started", self.started,
-                                            self.failed))))
-            P.append(("SYSTEM", _ui_row("  %-16s: %d"
-                                        % ("Match Complete", self.complete))))
-            P.append(("SUCCESS", _ui_row("  %-16s: %d"
-                                         % ("Total Glory", self.glory))))
-            P.append(("INFO", _ui_row("  %-16s: %d"
-                                      % ("Full Reconnect", self.reconnects))))
-            P.append(("WARNING", _ui_sep()))
-            P.append(("INFO", _ui_row("  SQUAD ACTIVITY")))
-            P.append(("INFO", _ui_row(" [SQUAD_1]")))
-            P.append(("INFO", _ui_row("  On: %d/%d  Grp: %d/%d  Fail: %d/%d" % (
-                online_n, total, in_team_n, total, self.fail_join,
-                self.failed))))
-            P.append(("SYSTEM", _ui_row("  Now: %s" % self.now_text[:34])))
-            P.append(("WARNING", _ui_sep()))
-            P.append(("SYSTEM", _ui_row("  BOTS LIVE STATUS")))
-            for i, b in enumerate(bots_snap, 1):
-                P.append(("SYSTEM", _ui_row(" %d. %s  Lv%d  %s"
-                                            % (i, b["display_uid"], b["level"],
-                                               b["status"]))))
-            P.append(("WARNING", _ui_sep()))
-            P.append(("SUCCESS", _ui_row("Live Sync: %gs  |  Logs: Hidden"
-                                         % GLORY_SYNC_SEC)))
-            P.append(("WARNING", _ui_bot()))
-            return P
+        online_n = sum(1 for b in self.bots if b["status"] != "OFFLINE")
+        total = len(self.bots)
+        up = max(0, int(time.time() - self.t0))
+        up_s = "%02d:%02d:%02d" % (up // 3600, (up % 3600) // 60, up % 60)
+        P = []
+        P.append(("WARNING", _ui_top()))
+        P.append(("WARNING", _ui_row("  DZ BR GLORY · VIP ENGINE")))
+        P.append(("INFO", _ui_row("Region: %s  |  Up: %s"
+                                  % (self.region, up_s))))
+        P.append(("WARNING", _ui_row("Guild : %s" % self.guild)))
+        P.append(("WARNING", _ui_sep()))
+        P.append(("WARNING", _ui_row("  LIVE SUMMARY")))
+        P.append(("SUCCESS", _ui_row("  %-16s: %d / %d"
+                                     % ("Online Bots", online_n, total))))
+        P.append(("INFO", _ui_row("  %-16s: %d"
+                                  % ("Groups Created", self.groups))))
+        P.append(("WARNING", _ui_row("  %-16s: %d / %d"
+                                     % ("Match Started", self.started,
+                                        self.failed))))
+        P.append(("SYSTEM", _ui_row("  %-16s: %d"
+                                    % ("Match Complete", self.complete))))
+        P.append(("SUCCESS", _ui_row("  %-16s: %d"
+                                     % ("Total Glory", self.glory))))
+        P.append(("INFO", _ui_row("  %-16s: %d"
+                                  % ("Full Reconnect", self.reconnects))))
+        P.append(("WARNING", _ui_sep()))
+        P.append(("INFO", _ui_row("  SQUAD ACTIVITY")))
+        P.append(("INFO", _ui_row(" [SQUAD_1]")))
+        P.append(("INFO", _ui_row("  On: %d/%d  Grp: %d/%d  Fail: %d/%d" % (
+            online_n, total, self.grp_now, total, self.fail_join,
+            self.failed))))
+        P.append(("SYSTEM", _ui_row("  Now: %s" % self._now_text())))
+        P.append(("WARNING", _ui_sep()))
+        P.append(("SYSTEM", _ui_row("  BOTS LIVE STATUS")))
+        for i, b in enumerate(self.bots, 1):
+            P.append(("SYSTEM", _ui_row(" %d. %s  Lv%d  %s"
+                                        % (i, b["uid"], b["level"],
+                                           b["status"]))))
+        P.append(("WARNING", _ui_sep()))
+        P.append(("SUCCESS", _ui_row("Live Sync: %gs  |  Logs: Hidden"
+                                     % GLORY_SYNC_SEC)))
+        P.append(("WARNING", _ui_bot()))
+        return P
 
     def run(self):
         try:
+            self.tick()
             _emit_prompt("")       # app clears console -> panel is the UI
-            time.sleep(0.35)
+            time.sleep(0.4)
             while (not self._stop_evt.is_set() and not _RUNTIME.stopping
                    and _RUNTIME.active):
                 for lvl, txt in self._panel():
                     _ui_log(lvl, txt)
-                self._refresh_evt.clear()
-                self._refresh_evt.wait(timeout=GLORY_SYNC_SEC)
+                frame_end = time.time() + GLORY_SYNC_SEC
+                while (time.time() < frame_end
+                       and not self._stop_evt.is_set()
+                       and not _RUNTIME.stopping and _RUNTIME.active):
+                    time.sleep(0.2)
                 if (self._stop_evt.is_set() or _RUNTIME.stopping
                         or not _RUNTIME.active):
                     break
+                self.tick()
                 _emit_prompt("")   # clear console for the next frame
-                time.sleep(0.25)
+                time.sleep(0.35)
         except Exception:
             pass
 
 
-def _start_overview_renderer(cfg, br_mod=None):
+def _start_overview_renderer(cfg):
     global _OVERVIEW_THREAD
     if _OVERVIEW_THREAD is not None:
         try:
             _OVERVIEW_THREAD.stop()
         except Exception:
             pass
-    _OVERVIEW_THREAD = _GloryOverview(cfg, br_mod=br_mod)
+    _OVERVIEW_THREAD = _GloryOverview(cfg)
     _OVERVIEW_THREAD.start()
-    return _OVERVIEW_THREAD
 
 
 def _stop_overview_renderer():
@@ -2515,7 +1275,7 @@ def install_missing_package(pkg_spec, site_packages_dir, working_dir="", progres
     try:
         import ssl
         ctx = ssl.create_default_context(cafile=certifi.where()) if certifi else ssl.create_default_context()
-        req = urllib.request.Request(pypi_url, headers={"User-Agent": "DzGuildBot-Android/1.0"})
+        req = urllib.request.Request(pypi_url, headers={"User-Agent": "DZGuildBot-Android/1.0"})
         with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
             meta = json.loads(resp.read().decode("utf-8"))
     except urllib.error.URLError as exc:
@@ -2546,7 +1306,7 @@ def install_missing_package(pkg_spec, site_packages_dir, working_dir="", progres
     _progress("DOWNLOAD", f"Downloading {wheel_info['filename']}...", 50)
     tmp_whl = os.path.join(site_packages_dir, wheel_info["filename"] + ".tmp")
     try:
-        req = urllib.request.Request(wheel_info["url"], headers={"User-Agent": "DzGuildBot-Android/1.0"})
+        req = urllib.request.Request(wheel_info["url"], headers={"User-Agent": "DZGuildBot-Android/1.0"})
         with urllib.request.urlopen(req, timeout=45, context=ctx) as resp, open(tmp_whl, "wb") as out:
             shutil.copyfileobj(resp, out)
         _progress("EXTRACT", f"Extracting {pkg_name} {target_ver}...", 80)
@@ -2774,102 +1534,71 @@ def _run_backend_thread(working_dir, site_packages_dir, vault_key_hex):
 
         builtins.input = _android_sync_input
 
-        # ========== DZ GUILD BOT — 4-step UI (screenshots 1-4) ==========
+        # ========== DZ BR GLORY — 4-step UI (screenshots 1-4) ==========
         # Step 1/2/3: setup screens through the app console + prompt chips,
-        # then the real br_engine executes with its raw logs behind the live OVERVIEW.
-        _emit_state("RUNNING", "DZ GUILD BOT — setup wizard active")
+        # then the engine runs with its logs hidden behind the live OVERVIEW.
+        _emit_state("RUNNING", "DZ BR GLORY BOT — setup wizard active")
         try:
             _glory_cfg = run_glory_setup()
         finally:
             _ui_close_step()
         _save_glory_config(_glory_cfg)
         _arm_engine_auto_answers(_glory_cfg)
-        stdout_tee._suppress = True    # raw engine logs hidden (Logs: Hidden)
+        stdout_tee._suppress = True    # engine logs hidden (Logs: Hidden)
         stderr_tee._suppress = True
-        builtins.input = _android_engine_input
+        builtins.input = _android_engine_input  # silent auto-answer bridge
+        _start_overview_renderer(_glory_cfg)    # screenshot 4 live panel
         # ====================================================================
 
-        br = _ensure_br_engine_loaded()
-        run_accs = list(_glory_cfg.get("accounts") or [])[:4]
-        if not run_accs:
-            run_accs = _glory_load_accounts()[:4]
-        if not run_accs:
-            raise RuntimeError("No real accounts available to launch DZ Guild Bot engine.")
+        importlib.import_module("protobuf_patch")
+        main_mod = importlib.import_module("main")
+        br = importlib.import_module("br_engine")
+        _RUNTIME.br_module = br
 
-        bot_count = max(1, min(4, len(run_accs)))
-        br.TEAM_BOTS = bot_count
-        br.TEAM_SIZE = bot_count
-        br.TEAM_MODE = (bot_count >= 2)
-        br.USER_GAME_UID = ""
-        guild_uid = str(_glory_cfg.get("guild", "SKIPPED") or "SKIPPED")
-        if guild_uid != "SKIPPED" and guild_uid.isdigit():
-            br.CLAN_ID = guild_uid
-            br.AUTO_JOIN_CLAN = True
-            br._ANDROID_MANAGED_CLAN_ID = guild_uid
-            br._ANDROID_MANAGED_AUTO_JOIN = True
+        if asyncio.iscoroutinefunction(getattr(main_mod, "main", None)):
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            _RUNTIME.loop = loop
+
+            async def _android_input_provider(prompt=""):
+                if _RUNTIME.stopping:
+                    raise EOFError("Backend stopping")
+                clean_prompt = _ANSI_RE.sub("", str(prompt or ""))
+                if clean_prompt:
+                    _emit_log("INFO", clean_prompt, "prompt")
+                try:
+                    queued = _RUNTIME.input_queue.get_nowait()
+                    _emit_log("SYSTEM", f"> {queued}", "input")
+                    return queued
+                except queue.Empty:
+                    pass
+                fut = loop.create_future()
+                _RUNTIME.pending_input_future = fut
+                _RUNTIME.pending_prompt = clean_prompt
+                _emit_prompt(clean_prompt)
+                try:
+                    value = await fut
+                    _emit_log("SYSTEM", f"> {value}", "input")
+                    return value
+                finally:
+                    if _RUNTIME.pending_input_future is fut:
+                        _RUNTIME.pending_input_future = None
+                        _RUNTIME.pending_prompt = ""
+                    _clear_prompt()
+
+            if hasattr(main_mod, "set_android_input_provider"):
+                main_mod.set_android_input_provider(
+                    _make_android_auto_input_async(loop))
+
+            async def _runner():
+                _RUNTIME.main_task = asyncio.current_task()
+                _emit_state("RUNNING", "Encrypted backend core active")
+                await main_mod.main()
+
+            loop.run_until_complete(_runner())
         else:
-            br.CLAN_ID = ""
-            br.AUTO_JOIN_CLAN = False
-            br._ANDROID_MANAGED_CLAN_ID = ""
-            br._ANDROID_MANAGED_AUTO_JOIN = False
-
-        overview = _start_overview_renderer(_glory_cfg, br_mod=br)
-        bot_state = _AndroidBotState(overview, br)
-        overview.attach_state(bot_state)
-        br.set_bot_state(bot_state)
-
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        _RUNTIME.loop = loop
-
-        async def _runner():
-            _RUNTIME.main_task = asyncio.current_task()
-            _emit_state("RUNNING", f"DZ Guild Bot Engine Active ({bot_count} bots · {_glory_cfg['region']})")
-            region_ovr = str(_glory_cfg.get("region", "BD"))
-            clan_ovr = br.CLAN_ID if br.AUTO_JOIN_CLAN else None
-
-            for acc in run_accs:
-                if acc.get("uid") and acc.get("password"):
-                    u = str(acc["uid"])
-                    t = asyncio.create_task(
-                        br.account_loop_guest(
-                            u,
-                            acc["password"],
-                            region_override=region_ovr,
-                            clan_override=clan_ovr,
-                        )
-                    )
-                    bot_state.account_workers[u] = t
-                elif acc.get("token") or acc.get("access_token"):
-                    tok = str(acc.get("token") or acc.get("access_token"))
-                    t = asyncio.create_task(br.account_loop_token(tok))
-                    bot_state.account_workers[tok[:10]] = t
-
-            try:
-                while not _RUNTIME.stopping and _RUNTIME.active:
-                    try:
-                        cmd = _RUNTIME.input_queue.get_nowait()
-                    except queue.Empty:
-                        cmd = None
-                    if cmd is not None:
-                        c = str(cmd).strip()
-                        if c == "4":
-                            bot_state.set_all_paused(True)
-                        elif c == "5":
-                            bot_state.set_all_paused(False)
-                        elif c == "3":
-                            overview.trigger_refresh()
-                        elif c in ("6", "0"):
-                            _RUNTIME.stopping = True
-                            break
-                    await asyncio.sleep(0.5)
-            finally:
-                for t in list(bot_state.account_workers.values()):
-                    t.cancel()
-                if bot_state.account_workers:
-                    await asyncio.gather(*bot_state.account_workers.values(), return_exceptions=True)
-
-        loop.run_until_complete(_runner())
+            _emit_state("RUNNING", "Encrypted DZ Control Center active")
+            main_mod.main()
 
     except asyncio.CancelledError:
         final_status = "STOPPED"

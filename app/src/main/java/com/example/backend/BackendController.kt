@@ -231,9 +231,6 @@ class BackendController(
               object : PythonPromptCallback {
                 override fun onPromptChanged(awaiting: Boolean, prompt: String) {
                   _promptState.value = PromptState(awaitingInput = awaiting, promptText = prompt)
-                  if (awaiting) {
-                    logManager.clear()
-                  }
                 }
               },
           )

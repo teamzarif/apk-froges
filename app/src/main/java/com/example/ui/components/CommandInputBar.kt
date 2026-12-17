@@ -35,8 +35,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -178,33 +176,7 @@ fun CommandInputBar(
           .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      if (hasHistory && sendEnabled) {
-        Column(verticalArrangement = Arrangement.Center) {
-          IconButton(
-            onClick = onHistoryPrev,
-            modifier = Modifier.size(28.dp),
-          ) {
-            Icon(
-              imageVector = Icons.Filled.KeyboardArrowUp,
-              contentDescription = "Previous Command",
-              tint = CyberPalette.SecondaryText,
-              modifier = Modifier.size(18.dp),
-            )
-          }
-          IconButton(
-            onClick = onHistoryNext,
-            modifier = Modifier.size(28.dp),
-          ) {
-            Icon(
-              imageVector = Icons.Filled.KeyboardArrowDown,
-              contentDescription = "Next Command",
-              tint = CyberPalette.SecondaryText,
-              modifier = Modifier.size(18.dp),
-            )
-          }
-        }
-        Spacer(modifier = Modifier.width(4.dp))
-      }
+
 
       Box(
         modifier =

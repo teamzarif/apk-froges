@@ -81,12 +81,11 @@ class MainViewModel(private val controller: BackendController) : ViewModel() {
 
   fun onSendCommand() {
     val raw = _commandInput.value
+    _commandInput.value = ""
+    historyCursor = -1
     viewModelScope.launch {
       val result = controller.sendCommand(raw)
-      if (result.ok) {
-        _commandInput.value = ""
-        historyCursor = -1
-      } else if (result.error.isNotBlank()) {
+      if (!result.ok && result.error.isNotBlank()) {
         _uiMessages.tryEmit(result.error)
       }
     }

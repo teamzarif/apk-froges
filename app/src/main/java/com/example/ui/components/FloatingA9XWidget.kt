@@ -182,7 +182,7 @@ fun FloatingA9XWidget(
 
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-          text = "A9X",
+          text = "DZ",
           style = MaterialTheme.typography.labelLarge.copy(
             fontFamily = OrbitronFontFamily,
             fontSize = 11.sp,

@@ -253,7 +253,7 @@ fun LiveConsolePanel(
           )
         }
         Text(
-          text = "A9X",
+          text = "DZ",
           style = MaterialTheme.typography.displaySmall.copy(
             fontFamily = OrbitronFontFamily,
             fontSize = 44.sp,
