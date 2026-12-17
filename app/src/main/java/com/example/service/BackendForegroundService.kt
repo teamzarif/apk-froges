@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.example.AriyanGloryApplication
+import com.example.DzGuildApplication
 import com.example.MainActivity
 import com.example.R
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +32,7 @@ class BackendForegroundService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val app = application as? AriyanGloryApplication
+    val app = application as? DzGuildApplication
     val controller = app?.container?.backendController
 
     when (intent?.action) {
@@ -166,7 +166,7 @@ class BackendForegroundService : Service() {
   }
 
   override fun onDestroy() {
-    val app = application as? AriyanGloryApplication
+    val app = application as? DzGuildApplication
     app?.container?.wakeLockManager?.release()
     serviceScope.cancel()
     super.onDestroy()

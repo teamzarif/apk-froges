@@ -48,7 +48,7 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
 
   private val viewModel: MainViewModel by viewModels {
-    val app = application as AriyanGloryApplication
+    val app = application as DzGuildApplication
     MainViewModel.Factory(app.container.backendController)
   }
 

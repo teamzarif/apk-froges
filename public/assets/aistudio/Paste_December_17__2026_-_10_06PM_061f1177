@@ -1,0 +1,428 @@
+2026-12-17T15:04:31.2363538Z Current runner version: '2.338.2'
+2026-12-17T15:04:31.2379957Z ##[group]Runner Image Provisioner
+2026-12-17T15:04:31.2380573Z Hosted Compute Agent
+2026-12-17T15:04:31.2380991Z Version: 20261111.635
+2026-12-17T15:04:31.2381720Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-17T15:04:31.2382234Z Build Date: 2026-11-11T01:49:01Z
+2026-12-17T15:04:31.2382740Z Worker ID: {b3d6f86b-bd12-4941-b7a2-d7b0f647c199}
+2026-12-17T15:04:31.2383252Z Region: centralus
+2026-12-17T15:04:31.2383631Z Cloud: Azure
+2026-12-17T15:04:31.2384009Z ##[endgroup]
+2026-12-17T15:04:31.2385010Z ##[group]Operating System
+2026-12-17T15:04:31.2385464Z Ubuntu
+2026-12-17T15:04:31.2385824Z 26.04.1
+2026-12-17T15:04:31.2386159Z LTS
+2026-12-17T15:04:31.2386543Z ##[endgroup]
+2026-12-17T15:04:31.2386992Z ##[group]Runner Image
+2026-12-17T15:04:31.2387395Z Image: ubuntu-26.04
+2026-12-17T15:04:31.2387834Z Version: 20261129.15.1
+2026-12-17T15:04:31.2388659Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-17T15:04:31.2389766Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-17T15:04:31.2390755Z ##[endgroup]
+2026-12-17T15:04:31.2391766Z ##[group]GITHUB_TOKEN Permissions
+2026-12-17T15:04:31.2393559Z Contents: read
+2026-12-17T15:04:31.2393954Z Metadata: read
+2026-12-17T15:04:31.2394339Z Packages: read
+2026-12-17T15:04:31.2394737Z ##[endgroup]
+2026-12-17T15:04:31.2396161Z Secret source: Actions
+2026-12-17T15:04:31.2396801Z Cache mode: write
+2026-12-17T15:04:31.2397324Z Prepare workflow directory
+2026-12-17T15:04:31.2620160Z Prepare all required actions
+2026-12-17T15:04:31.2670949Z Getting action download info
+2026-12-17T15:04:31.6609208Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-17T15:04:31.7219042Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-17T15:04:32.2085095Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-17T15:04:32.2768136Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-17T15:04:32.4275433Z Complete job name: build
+2026-12-17T15:04:32.4892417Z ##[group]Run actions/checkout@v4
+2026-12-17T15:04:32.4893199Z with:
+2026-12-17T15:04:32.4893685Z   repository: teamzarif/apk-froges
+2026-12-17T15:04:32.4896976Z   token: ***
+2026-12-17T15:04:32.4897424Z   ssh-strict: true
+2026-12-17T15:04:32.4897818Z   ssh-user: git
+2026-12-17T15:04:32.4898222Z   persist-credentials: true
+2026-12-17T15:04:32.4898674Z   clean: true
+2026-12-17T15:04:32.4899091Z   sparse-checkout-cone-mode: true
+2026-12-17T15:04:32.4899888Z   fetch-depth: 1
+2026-12-17T15:04:32.4900295Z   fetch-tags: false
+2026-12-17T15:04:32.4900740Z   show-progress: true
+2026-12-17T15:04:32.4901169Z   lfs: false
+2026-12-17T15:04:32.4901818Z   submodules: false
+2026-12-17T15:04:32.4902259Z   set-safe-directory: true
+2026-12-17T15:04:32.4902711Z   allow-unsafe-pr-checkout: false
+2026-12-17T15:04:32.4903427Z ##[endgroup]
+2026-12-17T15:04:32.7356861Z Syncing repository: teamzarif/apk-froges
+2026-12-17T15:04:32.7359467Z ##[group]Getting Git version info
+2026-12-17T15:04:32.7360614Z Working directory is '/home/runner/work/apk-froges/apk-froges'
+2026-12-17T15:04:32.7363025Z [command]/usr/bin/git version
+2026-12-17T15:04:32.7363920Z git version 2.56.1
+2026-12-17T15:04:32.7372681Z ##[endgroup]
+2026-12-17T15:04:32.7378531Z Temporarily overriding HOME='/home/runner/work/_temp/ac2b7bf8-4851-49d0-80bc-160842dec86e' before making global git config changes
+2026-12-17T15:04:32.7381365Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T15:04:32.7383412Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/apk-froges/apk-froges
+2026-12-17T15:04:32.7441867Z Deleting the contents of '/home/runner/work/apk-froges/apk-froges'
+2026-12-17T15:04:32.7444693Z ##[group]Initializing the repository
+2026-12-17T15:04:32.7446402Z [command]/usr/bin/git init /home/runner/work/apk-froges/apk-froges
+2026-12-17T15:04:32.7530094Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-17T15:04:32.7533386Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-17T15:04:32.7536103Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-17T15:04:32.7538273Z hint: call:
+2026-12-17T15:04:32.7539537Z hint:
+2026-12-17T15:04:32.7541172Z hint: 	git config --global init.defaultBranch <name>
+2026-12-17T15:04:32.7543178Z hint:
+2026-12-17T15:04:32.7544871Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-17T15:04:32.7547363Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-17T15:04:32.7549270Z hint:
+2026-12-17T15:04:32.7550224Z hint: 	git branch -m <name>
+2026-12-17T15:04:32.7552360Z hint:
+2026-12-17T15:04:32.7554265Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-17T15:04:32.7557080Z Initialized empty Git repository in /home/runner/work/apk-froges/apk-froges/.git/
+2026-12-17T15:04:32.7562076Z [command]/usr/bin/git remote add origin https://github.com/teamzarif/apk-froges
+2026-12-17T15:04:32.7590653Z ##[endgroup]
+2026-12-17T15:04:32.7593063Z ##[group]Disabling automatic garbage collection
+2026-12-17T15:04:32.7595173Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-17T15:04:32.7620791Z ##[endgroup]
+2026-12-17T15:04:32.7622711Z ##[group]Setting up auth
+2026-12-17T15:04:32.7624474Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T15:04:32.7652102Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T15:04:32.7989100Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T15:04:32.8016108Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T15:04:32.8206276Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T15:04:32.8228713Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T15:04:32.8389635Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-17T15:04:32.8418622Z ##[endgroup]
+2026-12-17T15:04:32.8420039Z ##[group]Fetching the repository
+2026-12-17T15:04:32.8426155Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +da0cf9d5354cd5dd77d00742f4ec5eb243868dbd:refs/remotes/origin/main
+2026-12-17T15:04:33.6857722Z From https://github.com/teamzarif/apk-froges
+2026-12-17T15:04:33.6859187Z  * [new ref]         da0cf9d5354cd5dd77d00742f4ec5eb243868dbd -> origin/main
+2026-12-17T15:04:33.6863269Z ##[endgroup]
+2026-12-17T15:04:33.6864700Z ##[group]Determining the checkout info
+2026-12-17T15:04:33.6866192Z ##[endgroup]
+2026-12-17T15:04:33.6870432Z [command]/usr/bin/git sparse-checkout disable
+2026-12-17T15:04:33.6917333Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-17T15:04:33.6941179Z ##[group]Checking out the ref
+2026-12-17T15:04:33.6944899Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-17T15:04:33.7260794Z Switched to a new branch 'main'
+2026-12-17T15:04:33.7264726Z branch 'main' set up to track 'origin/main'.
+2026-12-17T15:04:33.7269385Z ##[endgroup]
+2026-12-17T15:04:33.7299481Z [command]/usr/bin/git log -1 --format=%H
+2026-12-17T15:04:33.7314637Z da0cf9d5354cd5dd77d00742f4ec5eb243868dbd
+2026-12-17T15:04:33.7625355Z ##[group]Run actions/setup-java@v4
+2026-12-17T15:04:33.7626180Z with:
+2026-12-17T15:04:33.7626901Z   distribution: temurin
+2026-12-17T15:04:33.7627559Z   java-version: 17
+2026-12-17T15:04:33.7628196Z   cache: gradle
+2026-12-17T15:04:33.7628830Z   java-package: jdk
+2026-12-17T15:04:33.7629457Z   check-latest: false
+2026-12-17T15:04:33.7630124Z   server-id: github
+2026-12-17T15:04:33.7630777Z   server-username: GITHUB_ACTOR
+2026-12-17T15:04:33.7631761Z   server-password: GITHUB_TOKEN
+2026-12-17T15:04:33.7632558Z   overwrite-settings: true
+2026-12-17T15:04:33.7633279Z   job-status: success
+2026-12-17T15:04:33.7640037Z   token: ***
+2026-12-17T15:04:33.7640626Z ##[endgroup]
+2026-12-17T15:04:33.8900059Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-17T15:04:33.8910472Z ##[group]Installed distributions
+2026-12-17T15:04:33.8927297Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-17T15:04:33.8928346Z Setting Java 17.0.21+2 as the default
+2026-12-17T15:04:33.8934921Z (node:2109) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T15:04:33.8937525Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T15:04:33.8939311Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-17T15:04:33.8986303Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-17T15:04:33.8988044Z 
+2026-12-17T15:04:33.8988807Z Java configuration:
+2026-12-17T15:04:33.8989680Z   Distribution: temurin
+2026-12-17T15:04:33.8990669Z   Version: 17.0.21+2
+2026-12-17T15:04:33.8992047Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:33.8993010Z 
+2026-12-17T15:04:33.8994165Z ##[endgroup]
+2026-12-17T15:04:33.9009282Z Creating settings.xml with server-id: github
+2026-12-17T15:04:33.9032923Z Writing to /home/runner/.m2/settings.xml
+2026-12-17T15:04:34.1333594Z Cache hit for: setup-java-Linux-x64-gradle-9659f2ead1c9fee52dd85eae44127d1c2643804da3f4e5b4a554f6e1a137e144
+2026-12-17T15:04:34.1413060Z (node:2109) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T15:04:35.2894891Z Received 109051904 of 723048571 (15.1%), 103.9 MBs/sec
+2026-12-17T15:04:36.2912578Z Received 285212672 of 723048571 (39.4%), 135.9 MBs/sec
+2026-12-17T15:04:37.2918645Z Received 536870912 of 723048571 (74.3%), 170.5 MBs/sec
+2026-12-17T15:04:38.2812934Z Received 723048571 of 723048571 (100.0%), 172.9 MBs/sec
+2026-12-17T15:04:38.2852740Z Cache Size: ~690 MB (723048571 B)
+2026-12-17T15:04:38.2907261Z [command]/usr/bin/tar -xf /home/runner/work/_temp/291e4b55-fc56-4820-bb97-3196656dba88/cache.tzst -P -C /home/runner/work/apk-froges/apk-froges --use-compress-program unzstd
+2026-12-17T15:04:40.0267365Z Cache restored successfully
+2026-12-17T15:04:40.0504601Z Cache restored from key: setup-java-Linux-x64-gradle-9659f2ead1c9fee52dd85eae44127d1c2643804da3f4e5b4a554f6e1a137e144
+2026-12-17T15:04:40.0968095Z ##[group]Run actions/setup-python@v5
+2026-12-17T15:04:40.0968470Z with:
+2026-12-17T15:04:40.0968715Z   python-version: 3.11
+2026-12-17T15:04:40.0968995Z   check-latest: false
+2026-12-17T15:04:40.0972476Z   token: ***
+2026-12-17T15:04:40.0972748Z   update-environment: true
+2026-12-17T15:04:40.0973144Z   allow-prereleases: false
+2026-12-17T15:04:40.0973464Z   freethreaded: false
+2026-12-17T15:04:40.0973716Z env:
+2026-12-17T15:04:40.0974078Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:40.0974742Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:40.0975224Z ##[endgroup]
+2026-12-17T15:04:40.2085604Z ##[group]Installed versions
+2026-12-17T15:04:40.2188328Z (node:2130) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T15:04:40.2189219Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T15:04:40.2189829Z Successfully set up CPython (3.11.18)
+2026-12-17T15:04:40.2190718Z ##[endgroup]
+2026-12-17T15:04:40.2343707Z ##[group]Run chmod +x gradlew
+2026-12-17T15:04:40.2344020Z [36;1mchmod +x gradlew[0m
+2026-12-17T15:04:40.2378878Z shell: /usr/bin/bash -e {0}
+2026-12-17T15:04:40.2379221Z env:
+2026-12-17T15:04:40.2379544Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:40.2380066Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:40.2380442Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2380862Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-17T15:04:40.2381360Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2381704Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2382031Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2382427Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-17T15:04:40.2382739Z ##[endgroup]
+2026-12-17T15:04:40.2506641Z ##[group]Run if [ -f debug.keystore.base64 ]; then
+2026-12-17T15:04:40.2507137Z [36;1mif [ -f debug.keystore.base64 ]; then[0m
+2026-12-17T15:04:40.2507509Z [36;1m  base64 -d debug.keystore.base64 > debug.keystore[0m
+2026-12-17T15:04:40.2507783Z [36;1mfi[0m
+2026-12-17T15:04:40.2508025Z [36;1mif [ ! -f debug.keystore ]; then[0m
+2026-12-17T15:04:40.2508886Z [36;1m  keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"[0m
+2026-12-17T15:04:40.2509669Z [36;1mfi[0m
+2026-12-17T15:04:40.2532527Z shell: /usr/bin/bash -e {0}
+2026-12-17T15:04:40.2533078Z env:
+2026-12-17T15:04:40.2533856Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:40.2534953Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:40.2535699Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2536259Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-17T15:04:40.2536761Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2537117Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2537505Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:40.2537830Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-17T15:04:40.2538113Z ##[endgroup]
+2026-12-17T15:04:42.5037568Z Generating 2,048 bit RSA key pair and self-signed certificate (SHA256withRSA) with a validity of 10,000 days
+2026-12-17T15:04:42.5038342Z 	for: CN=Android Debug, O=Android, C=US
+2026-12-17T15:04:42.8010830Z [Storing debug.keystore]
+2026-12-17T15:04:42.9369613Z ##[group]Run ./gradlew assembleDebug -PincludeArm32=true
+2026-12-17T15:04:42.9370129Z [36;1m./gradlew assembleDebug -PincludeArm32=true[0m
+2026-12-17T15:04:42.9387652Z shell: /usr/bin/bash -e {0}
+2026-12-17T15:04:42.9387868Z env:
+2026-12-17T15:04:42.9388092Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:42.9388432Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-17T15:04:42.9388742Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:42.9389032Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-17T15:04:42.9389314Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:42.9389585Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:42.9389842Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-17T15:04:42.9390102Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-17T15:04:42.9390371Z ##[endgroup]
+2026-12-17T15:04:43.7093621Z 
+2026-12-17T15:04:43.7094081Z Welcome to Gradle 9.3.1!
+2026-12-17T15:04:43.7094392Z 
+2026-12-17T15:04:43.7094897Z Here are the highlights of this release:
+2026-12-17T15:04:43.7095595Z  - Test reporting improvements
+2026-12-17T15:04:43.7099575Z  - Error and warning improvements
+2026-12-17T15:04:43.7099890Z  - Build authoring improvements
+2026-12-17T15:04:43.7100072Z 
+2026-12-17T15:04:43.7100294Z For more details see https://docs.gradle.org/9.3.1/release-notes.html
+2026-12-17T15:04:43.7100575Z 
+2026-12-17T15:04:43.9086797Z Starting a Gradle Daemon (subsequent builds will be faster)
+2026-12-17T15:04:46.0086612Z Calculating task graph as no cached configuration is available for tasks: assembleDebug
+2026-12-17T15:04:54.4137719Z > Task :app:preBuild UP-TO-DATE
+2026-12-17T15:04:54.4202748Z > Task :app:generateDebugAssets UP-TO-DATE
+2026-12-17T15:04:54.4203709Z > Task :app:preDebugBuild UP-TO-DATE
+2026-12-17T15:04:54.4233742Z > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+2026-12-17T15:04:54.5122554Z > Task :app:generateDebugBuildConfig FROM-CACHE
+2026-12-17T15:04:54.5123015Z > Task :app:processDebugGoogleServices FROM-CACHE
+2026-12-17T15:04:54.5123371Z > Task :app:generateDebugResources FROM-CACHE
+2026-12-17T15:04:54.5123747Z > Task :app:javaPreCompileDebug FROM-CACHE
+2026-12-17T15:04:54.5124051Z > Task :app:packageDebugResources FROM-CACHE
+2026-12-17T15:04:54.5124342Z > Task :app:findDebugPythonCommand
+2026-12-17T15:04:55.1092564Z > Task :app:processDebugNavigationResources FROM-CACHE
+2026-12-17T15:04:55.3108536Z > Task :app:checkDebugDuplicateClasses
+2026-12-17T15:04:55.3128733Z > Task :app:desugarDebugFileDependencies FROM-CACHE
+2026-12-17T15:04:55.5092628Z > Task :app:generateDebugPythonMiscAssets
+2026-12-17T15:04:55.5099503Z > Task :app:mergeLibDexDebug FROM-CACHE
+2026-12-17T15:04:55.6093834Z > Task :app:extractDebugPythonBuildPackages
+2026-12-17T15:04:56.5091111Z > Task :app:parseDebugLocalResources FROM-CACHE
+2026-12-17T15:04:56.6099642Z > Task :app:mergeDebugPythonSources
+2026-12-17T15:04:56.6120298Z > Task :app:generateDebugRFile FROM-CACHE
+2026-12-17T15:04:56.6152172Z > Task :app:generateDebugPythonSourceAssets
+2026-12-17T15:04:56.7120786Z > Task :app:mapDebugSourceSetPaths
+2026-12-17T15:04:56.7182086Z > Task :app:compileDebugNavigationResources FROM-CACHE
+2026-12-17T15:04:56.7212026Z > Task :app:checkDebugAarMetadata
+2026-12-17T15:04:56.8098059Z > Task :app:createDebugCompatibleScreenManifests
+2026-12-17T15:04:56.8102082Z > Task :app:extractDeepLinksDebug FROM-CACHE
+2026-12-17T15:04:56.9087425Z > Task :app:mergeDebugResources FROM-CACHE
+2026-12-17T15:04:56.9122072Z > Task :app:processDebugMainManifest FROM-CACHE
+2026-12-17T15:04:56.9152123Z > Task :app:processDebugManifest FROM-CACHE
+2026-12-17T15:04:56.9152987Z > Task :app:processDebugManifestForPackage FROM-CACHE
+2026-12-17T15:04:57.1092572Z > Task :app:mergeExtDexDebug FROM-CACHE
+2026-12-17T15:04:57.1102468Z > Task :app:validateSigningDebug
+2026-12-17T15:04:57.1103189Z > Task :app:writeDebugAppMetadata
+2026-12-17T15:04:57.1103611Z > Task :app:writeDebugSigningConfigVersions
+2026-12-17T15:04:57.1104116Z > Task :app:processDebugResources FROM-CACHE
+2026-12-17T15:04:57.3100892Z > Task :app:generateDebugPythonJniLibs
+2026-12-17T15:04:57.5085862Z > Task :app:mergeDebugJniLibFolders
+2026-12-17T15:04:57.6085928Z > Task :app:mergeDebugNativeLibs
+2026-12-17T15:04:57.6086698Z 
+2026-12-17T15:04:57.6086918Z > Task :app:installDebugPythonRequirements
+2026-12-17T15:04:57.6087272Z Chaquopy: Installing for arm64-v8a
+2026-12-17T15:04:57.6087702Z Looking in indexes: https://pypi.org/simple, https://chaquo.com/pypi-13.1
+2026-12-17T15:04:57.6088119Z Collecting aiohttp==3.10.10
+2026-12-17T15:04:57.6088486Z   Downloading aiohttp-3.10.10-0-cp311-cp311-android_24_arm64_v8a.whl (377 kB)
+2026-12-17T15:04:57.7085558Z 
+2026-12-17T15:04:57.7086279Z > Task :app:stripDebugDebugSymbols
+2026-12-17T15:04:57.7087249Z Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libchaquopy_java.so, libcrypto_chaquopy.so, libcrypto_python.so, libdatastore_shared_counter.so, libpython3.11.so, libpython3.so, libsqlite3_chaquopy.so, libsqlite3_python.so, libssl_chaquopy.so, libssl_python.so. Run with --info option to learn more.
+2026-12-17T15:04:59.7084243Z 
+2026-12-17T15:04:59.7084827Z > Task :app:installDebugPythonRequirements
+2026-12-17T15:04:59.7085199Z Collecting httpx==0.27.0
+2026-12-17T15:04:59.7085570Z   Downloading httpx-0.27.0-py3-none-any.whl.metadata (7.2 kB)
+2026-12-17T15:04:59.7085921Z Collecting requests==2.31.0
+2026-12-17T15:04:59.7086235Z   Downloading requests-2.31.0-py3-none-any.whl.metadata (4.6 kB)
+2026-12-17T15:04:59.7086600Z Collecting pycryptodome==3.21.0
+2026-12-17T15:04:59.7087013Z   Downloading pycryptodome-3.21.0-0-cp311-cp311-android_24_arm64_v8a.whl (1.6 MB)
+2026-12-17T15:04:59.7087874Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.6/1.6 MB 5.2 MB/s  0:00:00
+2026-12-17T15:04:59.7088201Z Collecting protobuf==4.25.3
+2026-12-17T15:04:59.7095243Z   Downloading protobuf-4.25.3-py3-none-any.whl.metadata (541 bytes)
+2026-12-17T15:04:59.7095628Z Collecting protobuf-decoder==0.3.0
+2026-12-17T15:04:59.7095904Z   Downloading protobuf_decoder-0.3.0-py3-none-any.whl.metadata (3.1 kB)
+2026-12-17T15:04:59.7096196Z Collecting colorama==0.4.6
+2026-12-17T15:04:59.7096436Z   Downloading colorama-0.4.6-py2.py3-none-any.whl.metadata (17 kB)
+2026-12-17T15:04:59.7096714Z Collecting google-play-scraper==1.2.4
+2026-12-17T15:04:59.7096981Z   Downloading google_play_scraper-1.2.4-py3-none-any.whl.metadata (50 kB)
+2026-12-17T15:04:59.8084749Z Collecting urllib3==2.2.1
+2026-12-17T15:04:59.8085211Z   Downloading urllib3-2.2.1-py3-none-any.whl.metadata (6.4 kB)
+2026-12-17T15:05:00.0084066Z Collecting certifi
+2026-12-17T15:05:00.0084430Z   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+2026-12-17T15:05:00.2084177Z Collecting aiohappyeyeballs>=2.3.0 (from aiohttp==3.10.10)
+2026-12-17T15:05:00.2084539Z   Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata (5.9 kB)
+2026-12-17T15:05:00.3084137Z Collecting aiosignal>=1.1.2 (from aiohttp==3.10.10)
+2026-12-17T15:05:00.3084550Z   Downloading aiosignal-1.4.0-py3-none-any.whl.metadata (3.7 kB)
+2026-12-17T15:05:00.5084020Z Collecting attrs>=17.3.0 (from aiohttp==3.10.10)
+2026-12-17T15:05:00.5084784Z   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+2026-12-17T15:05:00.7084025Z Collecting frozenlist>=1.1.1 (from aiohttp==3.10.10)
+2026-12-17T15:05:00.7084463Z   Downloading frozenlist-1.8.0-py3-none-any.whl.metadata (20 kB)
+2026-12-17T15:05:01.0083998Z Collecting multidict<7.0,>=4.5 (from aiohttp==3.10.10)
+2026-12-17T15:05:01.0084472Z   Downloading multidict-6.9.1-py3-none-any.whl.metadata (5.3 kB)
+2026-12-17T15:05:01.3084334Z Collecting yarl<2.0,>=1.12.0 (from aiohttp==3.10.10)
+2026-12-17T15:05:01.3084742Z   Downloading yarl-1.25.1-py3-none-any.whl.metadata (111 kB)
+2026-12-17T15:05:01.5084332Z Collecting anyio (from httpx==0.27.0)
+2026-12-17T15:05:01.5084671Z   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+2026-12-17T15:05:01.7084657Z Collecting httpcore==1.* (from httpx==0.27.0)
+2026-12-17T15:05:01.7084994Z   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+2026-12-17T15:05:01.8084275Z Collecting idna (from httpx==0.27.0)
+2026-12-17T15:05:01.9084339Z   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+2026-12-17T15:05:02.0083759Z Collecting sniffio (from httpx==0.27.0)
+2026-12-17T15:05:02.0085963Z   Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+2026-12-17T15:05:02.2086385Z Collecting charset-normalizer<4,>=2 (from requests==2.31.0)
+2026-12-17T15:05:02.3084216Z   Downloading charset_normalizer-3.5.3-py3-none-any.whl.metadata (43 kB)
+2026-12-17T15:05:02.4084327Z Collecting h11>=0.16 (from httpcore==1.*->httpx==0.27.0)
+2026-12-17T15:05:02.4084646Z   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+2026-12-17T15:05:02.6083983Z Collecting propcache>=0.2.1 (from yarl<2.0,>=1.12.0->aiohttp==3.10.10)
+2026-12-17T15:05:02.6084467Z   Downloading propcache-0.5.4-py3-none-any.whl.metadata (25 kB)
+2026-12-17T15:05:02.8084158Z Collecting typing-extensions>=4.2 (from aiosignal>=1.1.2->aiohttp==3.10.10)
+2026-12-17T15:05:02.8084642Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-17T15:05:02.8088374Z Downloading httpx-0.27.0-py3-none-any.whl (75 kB)
+2026-12-17T15:05:02.8088634Z Downloading requests-2.31.0-py3-none-any.whl (62 kB)
+2026-12-17T15:05:02.8088892Z Downloading urllib3-2.2.1-py3-none-any.whl (121 kB)
+2026-12-17T15:05:02.9084172Z Downloading protobuf-4.25.3-py3-none-any.whl (156 kB)
+2026-12-17T15:05:02.9084607Z Downloading protobuf_decoder-0.3.0-py3-none-any.whl (6.6 kB)
+2026-12-17T15:05:03.0084197Z Downloading colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+2026-12-17T15:05:03.0084632Z Downloading google_play_scraper-1.2.4-py3-none-any.whl (28 kB)
+2026-12-17T15:05:03.0085057Z Downloading charset_normalizer-3.5.3-py3-none-any.whl (68 kB)
+2026-12-17T15:05:03.0085464Z Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+2026-12-17T15:05:03.0085842Z Downloading idna-3.22-py3-none-any.whl (70 kB)
+2026-12-17T15:05:03.1087040Z Downloading multidict-6.9.1-py3-none-any.whl (19 kB)
+2026-12-17T15:05:03.1087721Z Downloading yarl-1.25.1-py3-none-any.whl (63 kB)
+2026-12-17T15:05:03.1088027Z Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+2026-12-17T15:05:03.1088345Z Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+2026-12-17T15:05:03.1088626Z Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+2026-12-17T15:05:03.2083822Z Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-12-17T15:05:03.2084186Z Downloading frozenlist-1.8.0-py3-none-any.whl (13 kB)
+2026-12-17T15:05:03.2084502Z Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+2026-12-17T15:05:03.2084766Z Downloading propcache-0.5.4-py3-none-any.whl (16 kB)
+2026-12-17T15:05:03.2085038Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-17T15:05:03.2085305Z Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+2026-12-17T15:05:03.3083964Z Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+2026-12-17T15:05:03.3085288Z Installing collected packages: urllib3, typing-extensions, sniffio, pycryptodome, protobuf-decoder, protobuf, propcache, multidict, idna, h11, google-play-scraper, frozenlist, colorama, charset-normalizer, certifi, attrs, aiohappyeyeballs, yarl, requests, httpcore, anyio, aiosignal, httpx, aiohttp
+2026-12-17T15:05:03.5083775Z 
+2026-12-17T15:05:03.5085011Z Successfully installed aiohappyeyeballs-2.7.1 aiohttp-3.10.10 aiosignal-1.4.0 anyio-4.16.0 attrs-26.1.0 certifi-2026.11.20 charset-normalizer-3.5.3 colorama-0.4.6 frozenlist-1.8.0 google-play-scraper-1.2.4 h11-0.16.0 httpcore-1.0.9 httpx-0.27.0 idna-3.22 multidict-6.9.1 propcache-0.5.4 protobuf-4.25.3 protobuf-decoder-0.3.0 pycryptodome-3.21.0 requests-2.31.0 sniffio-1.3.1 typing-extensions-4.16.0 urllib3-2.2.1 yarl-1.25.1
+2026-12-17T15:05:03.6083873Z 
+2026-12-17T15:05:03.6084215Z Chaquopy: Installing for armeabi-v7a
+2026-12-17T15:05:03.7083951Z Looking in indexes: https://pypi.org/simple, https://chaquo.com/pypi-13.1
+2026-12-17T15:05:04.5084950Z Collecting aiohttp==3.10.10
+2026-12-17T15:05:04.7084596Z   Downloading aiohttp-3.10.10-0-cp311-cp311-android_24_armeabi_v7a.whl (356 kB)
+2026-12-17T15:05:05.6084260Z Collecting pycryptodome==3.21.0
+2026-12-17T15:05:05.7084417Z   Downloading pycryptodome-3.21.0-0-cp311-cp311-android_24_armeabi_v7a.whl (1.6 MB)
+2026-12-17T15:05:06.2085922Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.6/1.6 MB 3.7 MB/s  0:00:00
+2026-12-17T15:05:06.2086352Z Installing collected packages: pycryptodome, aiohttp
+2026-12-17T15:05:06.4084110Z 
+2026-12-17T15:05:06.4084722Z Successfully installed aiohttp-3.10.10 pycryptodome-3.21.0
+2026-12-17T15:05:06.4084938Z 
+2026-12-17T15:05:06.4085029Z Chaquopy: Installing for x86_64
+2026-12-17T15:05:06.6084649Z Looking in indexes: https://pypi.org/simple, https://chaquo.com/pypi-13.1
+2026-12-17T15:05:07.3084613Z Collecting aiohttp==3.10.10
+2026-12-17T15:05:07.5084439Z   Downloading aiohttp-3.10.10-0-cp311-cp311-android_24_x86_64.whl (385 kB)
+2026-12-17T15:05:08.3086687Z Collecting pycryptodome==3.21.0
+2026-12-17T15:05:08.5084531Z   Downloading pycryptodome-3.21.0-0-cp311-cp311-android_24_x86_64.whl (1.6 MB)
+2026-12-17T15:05:09.0085084Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.6/1.6 MB 3.3 MB/s  0:00:00
+2026-12-17T15:05:09.0085837Z Installing collected packages: pycryptodome, aiohttp
+2026-12-17T15:05:09.1083709Z 
+2026-12-17T15:05:09.2084598Z Successfully installed aiohttp-3.10.10 pycryptodome-3.21.0
+2026-12-17T15:05:09.9095014Z 
+2026-12-17T15:05:09.9112141Z > Task :app:generateDebugPythonProxies
+2026-12-17T15:05:10.5086651Z > Task :app:generateDebugPythonRequirementsAssets
+2026-12-17T15:05:10.6086139Z > Task :app:generateDebugPythonBuildAssets
+2026-12-17T15:05:10.7100611Z > Task :app:mergeDebugAssets
+2026-12-17T15:05:11.4085484Z > Task :app:compressDebugAssets
+2026-12-17T15:05:18.9087100Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/MainActivity.kt:51:30 Unresolved reference 'AriyanGloryApplication'.
+2026-12-17T15:05:18.9087765Z 
+2026-12-17T15:05:18.9088389Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/MainActivity.kt:52:31 Unresolved reference 'container'.
+2026-12-17T15:05:18.9089486Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/service/BackendForegroundService.kt:14:20 Unresolved reference 'AriyanGloryApplication'.
+2026-12-17T15:05:18.9091477Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/service/BackendForegroundService.kt:35:31 Unresolved reference 'AriyanGloryApplication'.
+2026-12-17T15:05:18.9092686Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/service/BackendForegroundService.kt:36:27 Unresolved reference 'container'.
+2026-12-17T15:05:18.9093851Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/service/BackendForegroundService.kt:169:31 Unresolved reference 'AriyanGloryApplication'.
+2026-12-17T15:05:18.9095014Z e: file:///home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/service/BackendForegroundService.kt:170:10 Unresolved reference 'container'.
+2026-12-17T15:05:18.9095696Z > Task :app:compileDebugKotlin
+2026-12-17T15:05:19.0088699Z 
+2026-12-17T15:05:19.0092601Z FAILURE: Build failed with an exception.
+2026-12-17T15:05:19.0094896Z 
+2026-12-17T15:05:19.0097954Z * What went wrong:
+2026-12-17T15:05:19.0098443Z Execution failed for task ':app:compileDebugKotlin'.
+2026-12-17T15:05:19.0099105Z > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+2026-12-17T15:05:19.0099771Z    > Kotlin compiler: UNRESOLVED_REFERENCE
+2026-12-17T15:05:19.0100204Z        Kotlin compiler error
+2026-12-17T15:05:19.0100618Z          Unresolved reference 'AriyanGloryApplication'.
+2026-12-17T15:05:19.0101452Z          Location: /home/runner/work/apk-froges/apk-froges/app/src/main/java/com/example/MainActivity.kt line 51
+2026-12-17T15:05:19.0102402Z 
+2026-12-17T15:05:19.0102597Z * Try:
+2026-12-17T15:05:19.0103253Z > Run with --stacktrace option to get the stack trace.
+2026-12-17T15:05:19.0104096Z > Run with --info or --debug option to get more log output.
+2026-12-17T15:05:19.0104717Z > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+2026-12-17T15:05:19.0105068Z 
+2026-12-17T15:05:19.0107477Z > Get more help at https://help.gradle.org.
+2026-12-17T15:05:19.0107932Z 
+2026-12-17T15:05:19.0108121Z BUILD FAILED in 35s
+2026-12-17T15:05:19.0109988Z > Task :app:compileDebugKotlin FAILED
+2026-12-17T15:05:19.0110157Z 
+2026-12-17T15:05:19.0110658Z [Incubating] Problems report is available at: file:///home/runner/work/apk-froges/apk-froges/build/reports/problems/problems-report.html
+2026-12-17T15:05:19.0111477Z 41 actionable tasks: 23 executed, 18 from cache
+2026-12-17T15:05:19.0111919Z Configuration cache entry stored.
+2026-12-17T15:05:19.4058013Z ##[error]Process completed with exit code 1.
+2026-12-17T15:05:19.4140711Z Post job cleanup.
+2026-12-17T15:05:19.5130627Z (node:2419) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T15:05:19.5131404Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T15:05:19.5238839Z Post job cleanup.
+2026-12-17T15:05:19.5857188Z [command]/usr/bin/git version
+2026-12-17T15:05:19.5890316Z git version 2.56.1
+2026-12-17T15:05:19.5920626Z Temporarily overriding HOME='/home/runner/work/_temp/4219c764-b595-4185-a628-d56919c3ebd0' before making global git config changes
+2026-12-17T15:05:19.5921641Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T15:05:19.5924778Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/apk-froges/apk-froges
+2026-12-17T15:05:19.5955526Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T15:05:19.5981937Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T15:05:19.6174641Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T15:05:19.6196558Z http.https://github.com/.extraheader
+2026-12-17T15:05:19.6208430Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-17T15:05:19.6262888Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T15:05:19.6444025Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T15:05:19.6467618Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T15:05:19.6738227Z Cleaning up orphan processes
+2026-12-17T15:05:19.6933139Z Terminate orphan process: pid (2203) (java)
+2026-12-17T15:05:19.7016391Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
