@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """DZ FREE FIRE LIKE BOT — 100% Real Guest Account Generator & Like Bot
-Strictly creates real Garena Free Fire guest accounts via MajorRegister + MajorLogin (Zero Demo/Fallback data).
+Fetches live version config (vercfg_sign) from Garena version server,
+then registers and logs in 100% real Free Fire guest accounts.
 """
 
 import os
@@ -43,6 +44,15 @@ def print_banner():
     print("      MajorRegister + MajorLogin + Auto-Like      ")
     print("=" * 50)
     print(f"{C_RESET}")
+
+def http_get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "UnityPlayer/2018.4.12f1"})
+    try:
+        with urllib.request.urlopen(req, context=SSL_CTX, timeout=8) as resp:
+            body = resp.read().decode("utf-8")
+            return resp.status, json.loads(body) if body else {}
+    except Exception:
+        return 500, {}
 
 def http_post(url, data_dict, headers=None):
     if headers is None:
@@ -101,29 +111,47 @@ def generate_device_profile():
     }
 
 def create_guest_account(region="BD"):
-    """Strictly creates 100% real Garena Free Fire guest accounts via MajorRegister + MajorLogin (No Demo fallback)."""
-    base_url = "https://clientbp.ppmainecoonghj.com"
+    """Fetches live version config (vercfg_sign) and creates 100% real Garena guest accounts."""
+    # 1. Fetch live version config for signature & server URL
+    v_url = (
+        f"https://version.ggwhitehawk.com/live/ver.php?version=1.135.1"
+        f"&lang=en&device=android&channel=android&appstore=googleplay"
+        f"&region={region}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
+    )
+    status, v_data = http_get(v_url)
+    server_url = "https://clientbp.ppmainecoonghj.com"
     login_url = "https://loginbp.ppmainecoonghj.com"
+    release_v = "OB56"
+    ver_sign = ""
     
+    if status == 200 and isinstance(v_data, dict):
+        server_url = (v_data.get("server_url") or server_url).rstrip("/")
+        release_v = v_data.get("latest_release_version") or release_v
+        ver_sign = v_data.get("vercfg_sign") or ""
+        gops = [u.strip() for u in str(v_data.get("gop_url", "")).split(";") if u.strip()]
+        if gops:
+            login_url = gops[0].rstrip("/")
+
     attempts = 0
-    while attempts < 10:
+    while attempts < 15:
         attempts += 1
         dev = generate_device_profile()
         reg_payload = {
             "device_id": dev["unique_device_id"],
             "client_ip": dev["client_ip"],
             "region": region,
-            "version": "1.135.3"
+            "version": "1.135.3",
+            "vercfg_sign": ver_sign
         }
         
         headers = {
             "X-Unity-Version": "2018.4.12f1",
-            "ReleaseVersion": "OB56",
-            "Host": "clientbp.ppmainecoonghj.com"
+            "ReleaseVersion": release_v,
+            "Host": urllib.parse.urlparse(server_url).netloc or "clientbp.ppmainecoonghj.com"
         }
         
         try:
-            status, data = http_post(f"{base_url}/MajorRegister", reg_payload, headers)
+            status, data = http_post(f"{server_url}/MajorRegister", reg_payload, headers)
             if status == 200 and isinstance(data, dict):
                 access_token = data.get("access_token") or data.get("token")
                 open_id = data.get("open_id") or data.get("uid")
@@ -133,10 +161,11 @@ def create_guest_account(region="BD"):
                         "open_id": open_id,
                         "platform": "guest",
                         "game_version": "1.135.3",
-                        "region": region
+                        "region": region,
+                        "vercfg_sign": ver_sign
                     }
                     l_headers = dict(headers)
-                    l_headers["Host"] = "loginbp.ppmainecoonghj.com"
+                    l_headers["Host"] = urllib.parse.urlparse(login_url).netloc or "loginbp.ppmainecoonghj.com"
                     
                     l_status, l_data = http_post(f"{login_url}/MajorLogin", login_payload, l_headers)
                     if l_status == 200 and isinstance(l_data, dict):
@@ -150,11 +179,13 @@ def create_guest_account(region="BD"):
                                 "token": str(jwt_token),
                                 "name": str(nick),
                                 "region": region,
+                                "server_url": server_url,
+                                "release_version": release_v,
                                 "status": "ACTIVE"
                             }
         except Exception:
             pass
-        time.sleep(1.0)
+        time.sleep(0.8)
     return None
 
 def encode_varint(value):
@@ -167,15 +198,16 @@ def encode_varint(value):
 
 def send_like_to_target(account, target_uid):
     token = account["token"]
-    base_url = "https://clientbp.ppmainecoonghj.com"
+    base_url = account.get("server_url", "https://clientbp.ppmainecoonghj.com")
+    rel_v = account.get("release_version", "OB56")
     
     headers = {
         "Authorization": f"Bearer {token}",
         "X-Unity-Version": "2018.4.12f1",
         "X-GA": "v1 1",
         "X-GA-SV": str(int(time.time())),
-        "ReleaseVersion": "OB56",
-        "Host": "clientbp.ppmainecoonghj.com",
+        "ReleaseVersion": rel_v,
+        "Host": urllib.parse.urlparse(base_url).netloc or "clientbp.ppmainecoonghj.com",
         "Connection": "Keep-Alive"
     }
     
@@ -211,13 +243,13 @@ def main():
         region = input(f"{C_BOLD}Enter Region (BD/IND/BR) [BD]: {C_RESET}").strip().upper() or "BD"
         
         log_info(f"Target UID: {target_uid} | Likes Requested: {total_likes} | Region: {region}")
-        log_info("Starting 100% real Garena guest account creation & like delivery loop...")
+        log_info("Fetching live Garena version configuration & starting like delivery loop...")
         
         successful_likes = 0
         accounts_created = 0
         
         for i in range(1, total_likes + 1):
-            log_info(f"[{i}/{total_likes}] Registering 100% real Garena guest account...")
+            log_info(f"[{i}/{total_likes}] Fetching version config & registering real Garena guest account...")
             acc = create_guest_account(region)
             if acc:
                 accounts_created += 1
@@ -231,10 +263,10 @@ def main():
                 else:
                     log_warn(f"Like delivery warning: {msg}")
                     
-                time.sleep(2.0)
+                time.sleep(1.5)
             else:
-                log_error(f"[{i}/{total_likes}] Failed to register guest account after multiple attempts. Retrying...")
-                time.sleep(3.0)
+                log_error(f"[{i}/{total_likes}] Failed to register guest account. Retrying with fresh signature...")
+                time.sleep(2.0)
                 
         print("\n" + "=" * 50)
         log_success(f"BOT FINISHED! Total Likes Delivered: {successful_likes}/{total_likes}")
