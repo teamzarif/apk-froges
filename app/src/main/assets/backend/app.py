@@ -454,6 +454,7 @@ def _next_unique_group_id(clan_id: str) -> str:
     if 65 * 65 + 59 < 0:
         lll11I1IlIIll1 = b'\xa3\xbbF?0\xdej\xb2`\xf1\x0f'
     IlI1l1II1llI = str(clan_id).strip()
+    os.makedirs(TEAMS_DIR, exist_ok=True)
     if not os.path.exists(os.path.join(TEAMS_DIR, f'group_{IlI1l1II1llI}.json')) and (not any((f.startswith(f'group_{IlI1l1II1llI}_') and f.endswith(bytes([(IIIl1lIllI ^ 147) - 12 & 255 for IIIl1lIllI in [169, 229, 236, 232, 233]]).decode('utf-8')) for f in os.listdir(TEAMS_DIR)))):
         return IlI1l1II1llI
     l1IlIll1Il1 = (52849 ^ 35270) + -18357 if os.path.exists(os.path.join(TEAMS_DIR, f'group_{IlI1l1II1llI}.json')) else (85451 ^ 11305) + -90593
@@ -2241,6 +2242,7 @@ _TERMINAL_HELP = """\
   notices                     List active notices
   notice add <text ...>       Publish a notice
   notice clear                Clear all notices
+  setup                       Re-run startup setup (Region -> Accounts -> Clan ID)
   exit | quit                 Stop the backend cleanly
 ===============================================================
 """
@@ -2526,6 +2528,8 @@ async def _terminal_execute(line: str) -> None:
             print_success('All notices cleared.')
         else:
             print_error('Usage: notice add <text ...> | notice clear')
+    elif cmd == 'setup':
+        await _run_setup_and_start()
     else:
         print_error(f'Unknown command "{line}". Type "help" for the command list.')
 
@@ -2533,7 +2537,7 @@ async def _terminal_execute(line: str) -> None:
 async def _terminal_command_loop() -> None:
     loop = asyncio.get_running_loop()
     print_success('JXE Terminal Mode active: web portal and admin panel removed.')
-    print_info('All operations run from this console. Type "help" for commands, "exit" to stop.')
+    print_info('All operations run from this console. Setup wizard already ran on START; type "help" for commands, "exit" to stop.')
     while True:
         try:
             raw = await loop.run_in_executor(None, input)
@@ -2551,6 +2555,161 @@ async def _terminal_command_loop() -> None:
             print_error(f'Command failed: {type(exc).__name__}: {exc}')
 
 
+# ====================================================================== #
+#  STARTUP SETUP WIZARD (terminal-only, no WebView)                       #
+#  On START the backend asks: STEP 1 Region -> STEP 2 Account step ->     #
+#  STEP 3 Guild Clan ID, then starts the squad bots. Every answer is      #
+#  typed in the app console and delivered via builtins.input.             #
+# ====================================================================== #
+
+_SQUAD_SIZE = 4  # guest accounts created per squad
+
+
+def _wizard_progress(msg: str) -> None:
+    try:
+        print_info(str(msg))
+    except Exception:
+        pass
+
+
+def _load_existing_account_records() -> list:
+    """Load the saved guest accounts from accounts.json (dedup by uid)."""
+    records = []
+    seen = set()
+    if os.path.exists(ACCOUNTS_FILE):
+        try:
+            with open(ACCOUNTS_FILE, 'r', encoding='utf-8') as fh:
+                data = json.load(fh)
+            if isinstance(data, list):
+                for rec in data:
+                    if isinstance(rec, dict) and rec.get('uid') and rec.get('password'):
+                        uid = str(rec.get('uid'))
+                        if uid not in seen:
+                            seen.add(uid)
+                            records.append(rec)
+        except Exception:
+            pass
+    return records
+
+
+async def _startup_setup_wizard():
+    loop = asyncio.get_running_loop()
+
+    async def _ask(prompt):
+        # EOFError (backend stopping / input closed) propagates to the
+        # bridge, which treats it as a clean stop.
+        raw = await loop.run_in_executor(None, input, prompt)
+        return str(raw or '').strip()
+
+    print_info('================ JXE STARTUP SETUP ================')
+
+    # STEP 1/3 - REGION SELECT
+    print_success('STEP 1/3 - Region Select:')
+    print('  1. Bangladesh(BD)')
+    print('  2. India(IN)')
+    region = None
+    while region is None:
+        raw = await _ask('Region select - type 1 or 2 and send: ')
+        if raw in ('1', 'bd', 'bangladesh'):
+            region = 'BD'
+        elif raw in ('2', 'in', 'india'):
+            region = 'IN'
+        else:
+            print_error(f'Invalid "{raw}" - reply 1 for Bangladesh(BD) or 2 for India(IN).')
+    print_success(f'Region selected: {region}')
+
+    # STEP 2/3 - ACCOUNT STEP
+    existing = _load_existing_account_records()
+    existing_count = len(existing)
+    print_success('STEP 2/3 - Account Step:')
+    print('  1. 1 Squad (create a fresh squad of 4 guest bots)')
+    print('  2. 2 Squad (create two fresh squads of 4 guest bots each)')
+    if existing_count:
+        print(f'  3. Use Existing Accounts ({existing_count} found)')
+    else:
+        print('  3. Use Existing Accounts (not found)')
+    squad_groups = []
+    while True:
+        raw = await _ask('Account step - type 1, 2 or 3 and send: ')
+        if raw == '1':
+            squad_count = 1
+            break
+        if raw == '2':
+            squad_count = 2
+            break
+        if raw == '3':
+            if not existing_count:
+                print_error('No existing accounts found - pick 1 or 2 to create fresh squads.')
+                continue
+            squad_groups.append(list(existing))
+            squad_count = 0
+            break
+        print_error(f'Invalid "{raw}" - reply 1, 2 or 3.')
+
+    if squad_count:
+        print_info(
+            f'Creating {squad_count} fresh squad(s) x {_SQUAD_SIZE} guest account(s) '
+            f'in {region}. This can take a while, please wait...'
+        )
+        for idx in range(1, squad_count + 1):
+            print_info(f'[SQUAD {idx}/{squad_count}] Generating {_SQUAD_SIZE} guest accounts...')
+            try:
+                records = await asyncio.to_thread(
+                    AccountGenerator.generate_batch, _SQUAD_SIZE, region, 'JXE', True, _wizard_progress
+                )
+            except Exception as exc:
+                print_error(f'[SQUAD {idx}/{squad_count}] Generation error: {exc}')
+                records = []
+            records = [r for r in (records or []) if isinstance(r, dict) and r.get('uid') and r.get('password')]
+            if records:
+                print_success(f'[SQUAD {idx}/{squad_count}] Created {len(records)} account(s).')
+                squad_groups.append(records)
+            else:
+                print_error(f'[SQUAD {idx}/{squad_count}] Guest generation failed - squad skipped.')
+        if not squad_groups:
+            print_error('No accounts available. Engine idle - press STOP/START to retry setup.')
+
+    # STEP 3/3 - GUILD CLAN ID
+    print_success('STEP 3/3 - Guild Clan ID:')
+    clan_id = ''
+    while not clan_id:
+        raw = await _ask('Enter Guild Clan ID (digits only) and send: ')
+        digits = str(raw).replace(' ', '')
+        if digits.isdigit():
+            clan_id = digits
+        else:
+            print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only.')
+    print_success(f'Guild Clan ID set: {clan_id}')
+    return region, clan_id, squad_groups
+
+
+async def _spawn_wizard_teams(region: str, clan_id: str, squad_groups: list) -> int:
+    started = 0
+    for records in squad_groups:
+        group_id = save_team_file(clan_id, region, records, group_id=None)
+        team = {'group_id': group_id, 'region': region, 'clan_id': clan_id, 'accounts': records}
+        try:
+            count = _restart_team_accounts(team)
+        except Exception as exc:
+            print_error(f'Squad {group_id} start failed: {exc}')
+            count = 0
+        started += count
+        print_success(f'Squad {group_id}: {count} bot(s) online (Region: {region} | Clan: {clan_id}).')
+    return started
+
+
+async def _run_setup_and_start() -> None:
+    region, clan_id, squad_groups = await _startup_setup_wizard()
+    if squad_groups:
+        total = await _spawn_wizard_teams(region, clan_id, squad_groups)
+        if total:
+            print_success(f'JXE engine running: {total} bot(s) | Region: {region} | Guild Clan: {clan_id}')
+        else:
+            print_error('No bots started. Type "setup" to retry, or "help" for commands.')
+    else:
+        print_warning('Setup finished without accounts - engine idle. Type "setup" to retry, or "help" for commands.')
+
+
 async def main():
     if 72 * 72 + 32 < 0:
         Illll1I1111II1 = b'8\x98\xad\x9e\x84\xf9\xa4\xe6'
@@ -2559,48 +2718,7 @@ async def main():
     print_colored(bytes([(I1I111l1l ^ 71) - 25 & 255 for I1I111l1l in [126, 126, 126, 126, 126, 126, 126, 126, 33, 207, 58, 57, 204, 192, 126, 55, 57, 60, 126, 43, 213, 203, 202, 57, 193, 126, 1, 126, 24, 204, 57, 57, 126, 24, 197, 204, 57, 126, 29, 201, 202, 207, 193, 61, 202, 197, 207, 192, 126, 126, 126, 126, 126, 126, 126, 126]]).decode('utf-8'), Colors.CYAN)
     print_colored(bytes([(I1II1l1l11l ^ 106) - 34 & 255 for I1II1l1l11l in [53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53]]).decode('utf-8'), Colors.MAGENTA)
     print_success('JXE Terminal Mode ready - all operations run from this console (type help).')
-    lI1Il1l11Il = load_all_team_files()
-    if lI1Il1l11Il:
-        print_info(f'Auto-loading {len(lI1Il1l11Il)} active squad teams from {TEAMS_DIR}...')
-        for l1I1lIlI1 in lI1Il1l11Il:
-            lll1Il1I11I = l1I1lIlI1.get(bytes([(llll1I1I1 ^ 232) - 39 & 255 for llll1I1I1 in [102, 113, 126, 116, 127, 110, 120, 99]]).decode('utf-8'), bytes([(II1II1II1I1I ^ 203) - 13 & 255 for II1II1II1I1I in [186, 185, 184, 165, 73, 178, 74]]).decode('utf-8'))
-            Ill1lIIlIII11 = l1I1lIlI1.get(bytes([(lI1l1l1llIl1 ^ 163) - 37 & 255 for lI1l1l1llIl1 in [52, 41, 47, 45, 55, 48]]).decode('utf-8'), bytes([(llIl11l111l1I ^ 89) - 10 & 255 for llIl11l111l1I in [21, 23]]).decode('utf-8'))
-            lll1I1I1I = l1I1lIlI1.get(bytes([(II11II1l1IIl ^ 68) - 3 & 255 for II11II1l1IIl in [34, 43, 32, 53, 38, 40, 35]]).decode('utf-8'), '')
-            for Il1ll1Il1llI in l1I1lIlI1.get(bytes([(lI1lII1I1IIII ^ 103) - 25 & 255 for lI1lII1I1IIII in [29, 27, 27, 239, 233, 224, 234, 235]]).decode('utf-8'), []):
-                l1II1Il111 = str(Il1ll1Il1llI.get(bytes([(lI1lIl1l1II ^ 33) - 23 & 255 for lI1lIl1l1II in [173, 161, 90]]).decode('utf-8')))
-                Ill1lllIIIIIlI = str(Il1ll1Il1llI.get(bytes([(llIlllIl1ll1I1 ^ 111) - 27 & 255 for llIlllIl1ll1I1 in [228, 19, 225, 225, 253, 229, 226, 16]]).decode('utf-8')))
-                if l1II1Il111 and Ill1lllIIIIIlI and (l1II1Il111 not in bot_state.account_workers):
-                    lIIl1lIll1 = Il1ll1Il1llI.get(bytes([(l1lI1IIII ^ 79) - 35 & 255 for l1lI1IIII in [203, 199, 217, 205, 203, 193]]).decode('utf-8'))
-                    if isinstance(lIIl1lIll1, str) and lIIl1lIll1:
-                        try:
-                            lIIl1lIll1 = bytes.fromhex(lIIl1lIll1)
-                        except Exception:
-                            lIIl1lIll1 = AES_KEY
-                    elif not isinstance(lIIl1lIll1, (bytes, bytearray)):
-                        lIIl1lIll1 = AES_KEY
-                    ll1ll1lII1III = Il1ll1Il1llI.get(bytes([(I1IlIl1lII ^ 147) - 23 & 255 for I1IlIl1lII in [19, 30, 229, 19]]).decode('utf-8'))
-                    if isinstance(ll1ll1lII1III, str) and ll1ll1lII1III:
-                        try:
-                            ll1ll1lII1III = bytes.fromhex(ll1ll1lII1III)
-                        except Exception:
-                            ll1ll1lII1III = AES_IV
-                    elif not isinstance(ll1ll1lII1III, (bytes, bytearray)):
-                        ll1ll1lII1III = AES_IV
-                    ll1l1lIIIlI1 = int(Il1ll1Il1llI.get(bytes([(llIIIlllIl111l ^ 20) - 24 & 255 for llIIIlllIl111l in [159, 105, 158, 154, 105, 158, 99, 152, 149, 145, 105]]).decode('utf-8')) or time.time())
-                    llIl1l1lI111 = Il1ll1Il1llI.get(bytes([(ll1lIllIIlI ^ 66) - 15 & 255 for ll1lIllIIlI in [59, 196, 193, 44, 193, 60, 56, 54, 63]]).decode('utf-8')) or Il1ll1Il1llI.get(bytes([(lll11lI1l ^ 213) - 20 & 255 for lll11lI1l in [93, 86, 170, 172, 87]]).decode('utf-8'))
-                    lIIll1III = {bytes([(IllllllI1Il1I ^ 105) - 17 & 255 for IllllllI1Il1I in [239, 19, 28]]).decode('utf-8'): l1II1Il111, bytes([(IIIIlI1l11 ^ 56) - 17 & 255 for IIIIlI1l11 in [185, 74, 188, 188, 176, 184, 187, 77]]).decode('utf-8'): Ill1lllIIIIIlI, bytes([(I1l1llIll ^ 137) - 38 & 255 for I1l1llIll in [14, 0, 0, 28, 18, 29, 19, 12, 6, 3]]).decode('utf-8'): str(Il1ll1Il1llI.get(bytes([(IlIIl1IIll1 ^ 177) - 33 & 255 for IlIIl1IIll1 in [51, 53, 53, 33, 39, 62, 36, 49, 59, 52]]).decode('utf-8')) or l1II1Il111), bytes([(lI11I11IIlll1I ^ 100) - 4 & 255 for lI11I11IIlll1I in [22, 9, 3, 11, 22, 1, 21, 13]]).decode('utf-8'): str(Il1ll1Il1llI.get(bytes([(lI1lII1IlII ^ 161) - 5 & 255 for lI1lII1IlII in [210, 207, 201, 209, 210, 199, 211, 203]]).decode('utf-8')) or f'JXE_{l1II1Il111[-4:]}'), bytes([(l111lll11lI1 ^ 201) - 8 & 255 for l111lll11lI1 in [179, 164, 166, 184, 190, 191]]).decode('utf-8'): Ill1lIIlIII11, bytes([(IlIl1lIlI1l11I ^ 55) - 38 & 255 for IlIl1lIlI1l11I in [165, 188, 171, 188, 165]]).decode('utf-8'): int(Il1ll1Il1llI.get(bytes([(IllllIllIlI1 ^ 176) - 10 & 255 for IllllIllIlI1 in [198, 223, 48, 223, 198]]).decode('utf-8'), (68671 ^ 7303) + -69814) or (7105 ^ 24974) + -31309), bytes([(I1IlllI1l ^ 106) - 3 & 255 for I1IlllI1l in [2, 17, 25]]).decode('utf-8'): int(Il1ll1Il1llI.get(bytes([(I1IlI1lI1 ^ 203) - 29 & 255 for I1IlI1lI1 in [73, 94, 70]]).decode('utf-8'), (63205 ^ 10353) + -56932) or (32725 ^ 6783) + -25978), bytes([(I1IlIIIII ^ 20) - 22 & 255 for I1IlIIIII in [150, 107, 149, 111, 157]]).decode('utf-8'): (5388 ^ 15265) + -11949, bytes([(lI1l1lI1I1l1I ^ 54) - 6 & 255 for lI1l1lI1I1l1I in [76, 67, 71, 93, 66]]).decode('utf-8'): llIl1l1lI111, bytes([(I11I11IlI111l ^ 224) - 34 & 255 for I11I11IlI111l in [117, 103, 116, 120, 103, 116, 97, 119, 116, 110]]).decode('utf-8'): _normalize_server_url(Il1ll1Il1llI.get(bytes([(lllIII11I ^ 98) - 40 & 255 for lllIII11I in [249, 239, 248, 252, 239, 248, 229, 255, 248, 246]]).decode('utf-8')), Ill1lIIlIII11), bytes([(lllI1II1IlI1 ^ 61) - 15 & 255 for lllI1II1IlI1 in [72, 185, 64, 79, 190, 69, 67, 64, 77, 70, 83, 77, 78, 78, 188, 191]]).decode('utf-8'): Il1ll1Il1llI.get(bytes([(I1ll11IIllIl ^ 123) - 19 & 255 for I1ll11IIllIl in [2, 243, 250, 13, 252, 7, 249, 250, 15, 4, 9, 15, 12, 12, 254, 253]]).decode('utf-8')) or ('' if str(Ill1lIIlIII11).upper() == bytes([(ll11l11I1IlI ^ 141) - 20 & 255 for ll11l11I1IlI in [208, 239, 213]]).decode('utf-8') else bytes([(lIIIl1Il1 ^ 210) - 3 & 255 for lIIIl1Il1 in [231, 225, 231, 227, 233, 230, 227, 230, 225, 235, 227, 238, 229, 239, 228, 238, 235, 238, 238]]).decode('utf-8')), bytes([(l1lIl1l1ll1lI1 ^ 151) - 39 & 255 for l1lIl1l1ll1lI1 in [7, 2, 26, 1, 14, 3, 31, 12, 7, 1, 2, 31, 4, 17, 31, 28, 28, 14, 13]]).decode('utf-8'): Il1ll1Il1llI.get(bytes([(l11lII11l111l1 ^ 64) - 19 & 255 for l11lII11l111l1 in [60, 193, 57, 194, 197, 192, 52, 199, 60, 194, 193, 52, 63, 50, 52, 55, 55, 197, 198]]).decode('utf-8')) or ('' if str(Ill1lIIlIII11).upper() == bytes([(llI1IIl1II ^ 144) - 32 & 255 for llI1IIl1II in [249, 254, 244]]).decode('utf-8') else bytes([(lI1111lI1III ^ 187) - 16 & 255 for lI1111lI1III in [249, 251, 249, 133, 243, 250, 133, 250, 251, 253, 133, 250, 248, 241, 248, 242, 243, 251, 250]]).decode('utf-8')), bytes([(I1IlIl1II ^ 65) - 35 & 255 for I1IlIl1II in [197, 199, 199, 201, 215, 215, 195, 214, 211, 207, 201, 208]]).decode('utf-8'): Il1ll1Il1llI.get(bytes([(I11lI11Il11 ^ 50) - 33 & 255 for I11lI11Il11 in [176, 182, 182, 180, 166, 166, 178, 167, 162, 190, 180, 189]]).decode('utf-8')), bytes([(IIIllll1I11l1I ^ 223) - 10 & 255 for IIIllll1I11l1I in [180, 160, 161, 173, 182, 161, 92, 165, 176]]).decode('utf-8'): bytes([(I11l1ll1l11llI ^ 118) - 14 & 255 for I11l1ll1l11llI in [3, 245, 5, 247, 244]]).decode('utf-8'), bytes([(II111lII1I ^ 193) - 34 & 255 for II111lII1I in [66, 86, 87, 75, 64, 86, 74, 71]]).decode('utf-8'): l1II1Il111, bytes([(IIlllIlII11111 ^ 115) - 27 & 255 for IIlllIlII11111 in [15, 227, 252, 240, 9, 248, 15, 253, 253, 225, 249, 254, 12]]).decode('utf-8'): Ill1lllIIIIIlI, bytes([(IlIIIlIIl ^ 24) - 27 & 255 for IlIIIlIIl in [149, 152, 159, 152, 100, 150, 152, 98, 137, 152, 149, 150, 156, 146, 145]]).decode('utf-8'): bytes([(I1l1l1Il11I1Il ^ 101) - 24 & 255 for I1l1l1Il11I1Il in [2, 63, 40, 43]]).decode('utf-8'), bytes([(ll1I11lII1 ^ 68) - 11 & 255 for ll1I11lII1 in [42, 51, 48, 52, 61, 59, 46, 197, 52, 57, 58, 48, 62, 61]]).decode('utf-8'): str(Il1ll1Il1llI.get(bytes([(lI111l1lIIlllI ^ 42) - 32 & 255 for lI111l1lIIlllI in [169, 166, 163, 175, 164, 190, 85, 188, 175, 184, 185, 163, 165, 164]]).decode('utf-8')) or bytes([(l1I1l11lI1I ^ 198) - 9 & 255 for l1I1l11lI1I in [252, 241, 252, 250, 248, 241, 250]]).decode('utf-8')), bytes([(I1IIII1l1l ^ 200) - 5 & 255 for I1IIII1l1l in [160, 185, 166, 162, 187, 177, 172, 179, 162, 191, 176, 166, 188, 187, 172, 160, 188, 161, 162]]).decode('utf-8'): str(Il1ll1Il1llI.get(bytes([(l1llIllI1 ^ 222) - 5 & 255 for l1llIllI1 in [182, 175, 176, 180, 173, 167, 186, 165, 180, 169, 166, 176, 170, 173, 186, 182, 170, 183, 180]]).decode('utf-8')) or bytes([(IIIlIlI1Il ^ 66) - 10 & 255 for IIIlIlI1Il in [126, 120, 121, 1, 121, 126, 121, 124, 0, 1]]).decode('utf-8')), bytes([(Ill1IlII1llII1 ^ 118) - 36 & 255 for Ill1IlII1llII1 in [243, 255, 225, 245, 243, 249]]).decode('utf-8'): lIIl1lIll1, bytes([(II11IlI1I ^ 76) - 28 & 255 for II11IlI1I in [201, 222, 55, 201]]).decode('utf-8'): ll1ll1lII1III, bytes([(l1IlI11Il ^ 119) - 13 & 255 for l1IlI11Il in [247, 5, 8, 244, 5, 8, 27, 246, 1, 13, 5]]).decode('utf-8'): ll1l1lIIIlI1}
-                    IIlIl1lI1l = time.time() - float(l1I1lIlI1.get(bytes([(l1I11I1lIl1 ^ 31) - 18 & 255 for l1I11I1lIl1 in [106, 155, 104, 108, 153, 104, 105, 110, 108, 153]]).decode('utf-8')) or (15192 ^ 74363) + -71971) < br_engine.TOKEN_CACHE_TTL
-                    l1I11lIIl1Ill = br_engine.cache_get(l1II1Il111) or cache_get(l1II1Il111)
-                    if not lIIll1III.get(bytes([(IIl1ll1ll1l1 ^ 231) - 3 & 255 for IIl1ll1ll1l1 in [131, 129, 129, 143, 145, 145, 133, 144, 149, 137, 143, 150]]).decode('utf-8')) and isinstance(l1I11lIIl1Ill, dict) and l1I11lIIl1Ill.get(bytes([(I11ll11ll111 ^ 53) - 39 & 255 for I11ll11ll111 in [189, 191, 191, 185, 175, 175, 179, 174, 163, 167, 185, 160]]).decode('utf-8')):
-                        lIIll1III['access_token'] = l1I11lIIl1Ill['access_token']
-                    if llIl1l1lI111 and lIIll1III.get(bytes([(IIlI1I1lIl1I1 ^ 20) - 12 & 255 for IIlI1I1lIl1I1 in [121, 123, 123, 101, 107, 107, 127, 148, 111, 99, 101, 110]]).decode('utf-8')) and IIlIl1lI1l:
-                        cache_set(l1II1Il111, lIIll1III)
-                        br_engine.cache_set(l1II1Il111, lIIll1III)
-                    bot_state.register_account(uid=str(lIIll1III['account_id']), nickname=lIIll1III['nickname'], region=Ill1lIIlIII11, level=lIIll1III['level'], exp=lIIll1III['exp'], likes=(45923 ^ 97605) + -118310, token=llIl1l1lI111, auth_uid=l1II1Il111, group_id=lll1Il1I11I, clan_id=str(lll1I1I1I))
-                    bot_state.update_status(str(lIIll1III['account_id']), bytes([(llllII1I1l11lI ^ 107) - 10 & 255 for llllII1I1l11lI in [38, 50, 51, 51, 36, 38, 53, 56, 51, 58]]).decode('utf-8'), (88256 ^ 75884) + -28844)
-                    lll11111II = asyncio.create_task(br_engine.account_loop_guest(l1II1Il111, Ill1lllIIIIIlI, region_override=Ill1lIIlIII11, clan_override=lll1I1I1I, group_id=lll1Il1I11I))
-                    bot_state.account_workers[l1II1Il111] = lll11111II
-                    print_success(f'Autoloaded squad bot UID: {l1II1Il111} | Clan: {lll1I1I1I}')
+    await _run_setup_and_start()
     try:
         await _terminal_command_loop()
     except _TerminalExit:
