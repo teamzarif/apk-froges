@@ -5,14 +5,14 @@ Native Android Jetpack Compose application embedding the Python 3.11 backend via
 ## 1. Backend Source Analysis
 
 Bundled backend (JXE series, `app/src/main/assets/backend/`):
-- **Primary Entry Point**: `app.py` — PYCRYPT-shielded (`JXE-SHIELD v5.0`) launcher that self-decrypts on import and exposes `async def main()` (interactive match-generation CLI with login via `users.json`, `guest_generator.py` account creation, and `teams/` persistence). It keeps the standard `if __name__ == "__main__": asyncio.run(main())` guard, so importing it as a module is side-effect free until `main()` is awaited.
+- **Primary Entry Point**: `app.py` — plain-Python launcher that exposes `async def main()` (interactive match-generation CLI with login via `users.json`, `guest_generator.py` account creation, and `teams/` persistence). Importing it as a module is side-effect free until `main()` is awaited. (Previously distributed as a PYCRYPT `JXE-SHIELD v5.0` self-decrypting blob; the shield's machine-fingerprint anti-tamper tripped its `chr()` tripwire inside the Android runtime and crashed the self-test, so the decrypted sources are now committed directly.)
 - **Entry Adapter**: `main.py` — thin adapter for the Android bridge: exposes async `main()` delegating to `app.main()` and `run_selftest()` (imports the whole module graph, returns 0 on success). `android_bridge.py` imports `main` and awaits `main()` on its own cancellable event loop.
-- **Core Engine**: `br_engine.py` — PYCRYPT-shielded UDP match engine module (imports `aiohttp`, `httpx`, `requests`, `pycryptodome`, `google.protobuf`, `urllib3`; multiprocessing-safe: imported but never forked).
+- **Core Engine**: `br_engine.py` — UDP match engine module (imports `aiohttp`, `httpx`, `requests`, `pycryptodome`, `google.protobuf`, `urllib3`; multiprocessing-safe: imported but never forked).
 - **Protobuf & Message Definitions**: `message_ids.py`, `JXEFF_pb2.py`, `JXETeam_pb2.py`, `StartMatch_pb2.py`, `infoClan_pb2.py`, `reqClan_pb2.py`, `thunderFF_pb2.py` (gencode `Protobuf Python Version: 7.35.1`; `JXE_X.py`/`JXE_XT.py` are backward-compatibility aliases).
 - **Data Files**: `users.json` (default operator accounts) and the preserved config files below.
 
 ### Interactive I/O & Persistence Adaptations
-- **Input Hook**: `android_bridge.py` replaces `builtins.input` with a queue-backed provider for the active backend session, so the shielded CLI's prompts are answered from the app's `CommandInputBar` without any console.
+- **Input Hook**: `android_bridge.py` replaces `builtins.input` with a queue-backed provider for the active backend session, so the backend CLI's prompts are answered from the app's `CommandInputBar` without any console.
 - **Scoped Output Bridge**: `app/src/main/python/android_bridge.py` installs a thread-safe stream tee only while the backend runtime session is active, parses ANSI colors (`\033[...]`) into `INFO` / `SUCCESS` / `WARNING` / `ERROR` / `SYSTEM` log levels, and forwards real Python stdout/stderr to Kotlin.
 - **App-Private Writable Storage**: Backend scripts are synced into `context.filesDir/backend/` (preserving existing non-empty `cli_settings.json`, `accounts.json`, `token_cache.json`, `devices.json`, `clan_state.json`, `glory.json`, and `teams/`), ensuring `app.py` and `br_engine.py` can read/write team and config files without broad storage permissions.
 

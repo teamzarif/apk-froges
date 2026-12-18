@@ -5,19 +5,14 @@ The Android bridge (android_bridge.py) imports the module ``main`` and awaits
 ``main()`` when it is a coroutine function, so this adapter exposes an async
 ``main()`` that delegates to the JXE backend's entry point.
 
-The actual backend lives in the PYCRYPT-shielded launcher ``app.py``, which
-self-decrypts on import (its integrity check reads its own file, so it must
-stay byte-identical to the bundled asset) and defines ``async def main()``
-inside its own module namespace. Importing it as a module does NOT auto-start
-the backend: the shielded code keeps the standard
-``if __name__ == "__main__": asyncio.run(main())`` guard, which is False in
-module context.
+The actual backend lives in ``app.py``, which defines ``async def main()`` in
+its own module namespace. Importing it as a module does NOT auto-start the
+backend; the CLI is only driven by awaiting ``main()``.
 
-Loading detail handled here: the shielded CLI references ``asyncio`` at module
-level (e.g. ``_global_match_lock = asyncio.Lock()``) without importing it, and
-the shield's cleanup strips non-essential names from its exec globals before
-running the decrypted payload. Seeding ``asyncio`` into ``builtins`` makes the
-name resolvable regardless of which globals dict the payload executes in.
+Loading detail handled here: ``app.py`` uses ``asyncio`` at module level
+(e.g. ``_global_match_lock = asyncio.Lock()``). Seeding ``asyncio`` into
+``builtins`` keeps the name resolvable even if this adapter is loaded through
+an unusual globals dict; ``app.py`` also imports ``asyncio`` directly now.
 
 ``run_selftest()`` is invoked by DependencyInstaller (setup step 8/10) and
 verifies every engine module imports cleanly (protobuf runtime version
@@ -27,9 +22,9 @@ included) without starting any bot session.
 import asyncio
 import builtins
 
-builtins.asyncio = asyncio  # shielded CLI uses asyncio at module level without importing it
+builtins.asyncio = asyncio  # defensive: backend uses asyncio at module level
 
-import app  # noqa: E402  (shield decrypts; exposes async main() in module 'app')
+import app  # noqa: E402  (exposes async main() in module 'app')
 
 
 async def main():
@@ -39,7 +34,7 @@ async def main():
 
 def run_selftest():
     """Import-check the full backend module graph; return 0 on success."""
-    import br_engine  # noqa: F401  (shield decrypts the UDP engine module)
+    import br_engine  # noqa: F401  (UDP engine module)
     import guest_generator  # noqa: F401
     import message_ids  # noqa: F401
     import JXEFF_pb2  # noqa: F401
