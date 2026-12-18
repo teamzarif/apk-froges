@@ -79,6 +79,21 @@ android {
 chaquopy {
   defaultConfig {
     version = "3.11"
+    pip {
+      // Prebuilt Android cp311 wheels (Chaquopy wheel index):
+      install("aiohttp==3.10.10")
+      install("pycryptodome==3.21.0")
+      // Pure-Python packages (resolved from PyPI):
+      install("httpx==0.27.0")
+      install("requests==2.31.0")
+      // 7.35.1 matches the *_pb2.py gencode of the JXE backend.
+      install("protobuf==7.35.1")
+      install("protobuf-decoder==0.3.0")
+      install("colorama==0.4.6")
+      install("google-play-scraper==1.2.4")
+      install("urllib3==2.2.1")
+      install("certifi")
+    }
   }
 }
 

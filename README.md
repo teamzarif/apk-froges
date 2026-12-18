@@ -4,24 +4,25 @@ Native Android Jetpack Compose application embedding the Python 3.11 backend via
 
 ## 1. Backend Source Analysis
 
-Inspected archive contents:
-- **Primary Entry Point**: `cli.py` (interactive `asyncio` CLI driving `br_engine.py`, implementing `CLIState`, `menu_loop()`, `ainput()`, `run_selftest()`, and `./teams/group_*.json` + `cli_settings.json` persistence).
-- **Core Engine**: `br_engine.py` (uses `aiohttp`, `httpx`, `requests`, `pycryptodome`, `google.protobuf`, `protobuf-decoder`, `google-play-scraper`, `urllib3`, `certifi`, and bundles inline protobuf modules).
-- **Auxiliary Tooling**: `a9x_local_engine.py` (standalone payload unpacker/runner—preserved alongside the engine, not launched simultaneously).
-- **Protobuf & Message Definitions**: `message_ids.py`, `protobuf_patch.py`, `DZFF_pb2.py`, `DZTeam_pb2.py`, `StartMatch_pb2.py`, `infoClan_pb2.py`, `reqClan_pb2.py`, `thunderFF_pb2.py`.
+Bundled backend (JXE series, `app/src/main/assets/backend/`):
+- **Primary Entry Point**: `app.py` — PYCRYPT-shielded (`JXE-SHIELD v5.0`) launcher that self-decrypts on import and exposes `async def main()` (interactive match-generation CLI with login via `users.json`, `guest_generator.py` account creation, and `teams/` persistence). It keeps the standard `if __name__ == "__main__": asyncio.run(main())` guard, so importing it as a module is side-effect free until `main()` is awaited.
+- **Entry Adapter**: `main.py` — thin adapter for the Android bridge: exposes async `main()` delegating to `app.main()` and `run_selftest()` (imports the whole module graph, returns 0 on success). `android_bridge.py` imports `main` and awaits `main()` on its own cancellable event loop.
+- **Core Engine**: `br_engine.py` — PYCRYPT-shielded UDP match engine module (imports `aiohttp`, `httpx`, `requests`, `pycryptodome`, `google.protobuf`, `urllib3`; multiprocessing-safe: imported but never forked).
+- **Protobuf & Message Definitions**: `message_ids.py`, `JXEFF_pb2.py`, `JXETeam_pb2.py`, `StartMatch_pb2.py`, `infoClan_pb2.py`, `reqClan_pb2.py`, `thunderFF_pb2.py` (gencode `Protobuf Python Version: 7.35.1`; `JXE_X.py`/`JXE_XT.py` are backward-compatibility aliases).
+- **Data Files**: `users.json` (default operator accounts) and the preserved config files below.
 
 ### Interactive I/O & Persistence Adaptations
-- **`cli.py` `ainput()` Hook**: Added an injectable `android_input_provider` in `cli.py` (`set_android_input_provider(...)`) while keeping standard `loop.run_in_executor(None, input, prompt)` intact when run outside Android.
+- **Input Hook**: `android_bridge.py` replaces `builtins.input` with a queue-backed provider for the active backend session, so the shielded CLI's prompts are answered from the app's `CommandInputBar` without any console.
 - **Scoped Output Bridge**: `app/src/main/python/android_bridge.py` installs a thread-safe stream tee only while the backend runtime session is active, parses ANSI colors (`\033[...]`) into `INFO` / `SUCCESS` / `WARNING` / `ERROR` / `SYSTEM` log levels, and forwards real Python stdout/stderr to Kotlin.
-- **App-Private Writable Storage**: Backend scripts are synced into `context.filesDir/backend/` (preserving existing non-empty `cli_settings.json`, `accounts.json`, `token_cache.json`, `devices.json`, `clan_state.json`, `glory.json`, and `teams/`), ensuring `cli.py` and `br_engine.py` can read/write team and config files without broad storage permissions.
+- **App-Private Writable Storage**: Backend scripts are synced into `context.filesDir/backend/` (preserving existing non-empty `cli_settings.json`, `accounts.json`, `token_cache.json`, `devices.json`, `clan_state.json`, `glory.json`, and `teams/`), ensuring `app.py` and `br_engine.py` can read/write team and config files without broad storage permissions.
 
 ## 2. Chaquopy Runtime & Dependency Notes
 
-- **Embedded Python**: Python `3.11` (`abiFilters += ["arm64-v8a", "x86_64"]`).
+- **Embedded Python**: Python `3.11` (`abiFilters += ["arm64-v8a", "armeabi-v7a", "x86_64"]`).
 - **Pre-bundled Packages**: All packages from `requirements.txt` are bundled into the APK via Chaquopy `pip { install(...) }`:
   - `aiohttp==3.10.10` and `pycryptodome==3.21.0` use Chaquopy's prebuilt Android `cp311` native wheels (`aiohttp==3.9.5` and `pycryptodome==3.20.0` do not have `cp311` native Android wheels in Chaquopy's wheel index; API compatibility with `br_engine.py` is preserved).
-  - `httpx==0.27.0`, `requests==2.31.0`, `protobuf==4.25.3`, `protobuf-decoder==0.3.0`, `colorama==0.4.6`, `google-play-scraper==1.2.4`, `urllib3==2.2.1`, `certifi`.
-- **First-Time Verification & Recovery**: On first `START`, `DependencyInstaller` verifies the runtime, syncs files, checks `requirements.txt` via `importlib.metadata` and imports, installs any missing pure-Python wheel from PyPI if needed, compiles `.py` files, runs `cli.run_selftest()`, and caches completion in Jetpack DataStore.
+  - `httpx==0.27.0`, `requests==2.31.0`, `protobuf==7.35.1` (pure-Python wheel; exact match for the `*_pb2.py` gencode version check), `protobuf-decoder==0.3.0`, `colorama==0.4.6`, `google-play-scraper==1.2.4`, `urllib3==2.2.1`, `certifi`.
+- **First-Time Verification & Recovery**: On first `START`, `DependencyInstaller` verifies the runtime, syncs files, checks `requirements.txt` via `importlib.metadata` and imports (dist-name → import-name overrides for `pycryptodome` → `Crypto` and `protobuf` → `google.protobuf`), installs any missing pure-Python wheel from PyPI if needed, compiles `.py` files, runs `main.run_selftest()`, and caches completion in Jetpack DataStore.
 
 ## 3. Android Architecture
 

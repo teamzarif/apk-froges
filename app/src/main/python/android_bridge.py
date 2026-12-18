@@ -46,6 +46,14 @@ except Exception:
 
 _UNSET = object()
 
+# Distribution name -> actual top-level import name for packages whose
+# importable module differs from their PyPI/dist name (used by the
+# requirements checker and the PyPI fallback installer).
+_IMPORT_NAME_OVERRIDES = {
+    "pycryptodome": "Crypto",
+    "protobuf": "google.protobuf",
+}
+
 
 def _is_android_runtime():
     return (
@@ -370,6 +378,7 @@ def check_requirements(working_dir, site_packages_dir=""):
             pkg_raw, req_ver = line, ""
         dist_name = pkg_raw.strip().lower()
         import_name = dist_name.replace("-", "_")
+        import_name = _IMPORT_NAME_OVERRIDES.get(dist_name, import_name)
 
         installed_ver = ""
         installed = False
@@ -423,7 +432,7 @@ def install_missing_package(pkg_spec, site_packages_dir, working_dir="", progres
     else:
         pkg_name, req_ver = pkg_spec.strip(), ""
 
-    import_name = pkg_name.lower().replace("-", "_")
+    import_name = _IMPORT_NAME_OVERRIDES.get(pkg_name.lower(), pkg_name.lower().replace("-", "_"))
     os.makedirs(site_packages_dir, exist_ok=True)
     _ensure_paths(working_dir, site_packages_dir)
 
