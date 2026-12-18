@@ -30,19 +30,21 @@ class BackendRepository(private val context: Context) {
 
   fun syncBundledBackendFiles(forceOverwriteScripts: Boolean): SyncResult {
     val copied = mutableListOf<String>()
-    val skippedPreserved = mutableListOf<String>()
     return try {
       val assetFiles = context.assets.list("backend")?.toList().orEmpty()
       if (assetFiles.isEmpty()) {
+        // Purge any previous backend artifacts on disk when no backend is bundled
+        backendDir.listFiles { f ->
+          f.isFile && (f.name.endsWith(".py") || f.name.endsWith(".pyc") || f.name == "nexus_vault.agp" || f.name == "requirements.txt")
+        }?.forEach { it.delete() }
         return SyncResult(
           ok = false,
           copiedFiles = emptyList(),
-          error = "No bundled Python backend assets found in assets/backend",
+          error = "No backend is currently installed.",
         )
       }
       for (name in assetFiles) {
-        if (name in preservedConfigFiles || name.endsWith(".py")) {
-          skippedPreserved.add(name)
+        if (name in preservedConfigFiles) {
           continue
         }
         val dest = File(backendDir, name)
@@ -57,10 +59,6 @@ class BackendRepository(private val context: Context) {
           copied.add(name)
         }
       }
-      // Remove any legacy plaintext Python files from app-private storage so source never lives on disk
-      backendDir.listFiles { f ->
-        f.isFile && (f.name.endsWith(".py") || f.name.endsWith(".pyc"))
-      }?.forEach { it.delete() }
       File(backendDir, "teams").mkdirs()
       File(backendDir, "logs").mkdirs()
       SyncResult(ok = true, copiedFiles = copied, error = "")

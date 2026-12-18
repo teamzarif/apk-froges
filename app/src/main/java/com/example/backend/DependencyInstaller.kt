@@ -214,11 +214,11 @@ class DependencyInstaller(
           }
         }
 
-        updateProgress(true, "sources", "SYNTAX", "Step 7/10: Verifying 7-layer encrypted vault...", 80)
-        logManager.append(LogLevel.SYSTEM, "[SETUP 7/10] Verifying 7-layer encrypted vault & RAM module integrity...", "installer")
+        updateProgress(true, "sources", "SYNTAX", "Step 7/10: Verifying backend sources...", 80)
+        logManager.append(LogLevel.SYSTEM, "[SETUP 7/10] Verifying backend source files...", "installer")
         val srcCheck = bridge.verifySourceFiles(workDir)
         if (!srcCheck.allOk) {
-          val msg = "Encrypted vault verification failed: ${srcCheck.missingOrBroken.joinToString("; ")}"
+          val msg = "Backend source verification failed: ${srcCheck.missingOrBroken.joinToString("; ")}"
           logManager.append(LogLevel.ERROR, msg, "installer")
           return@withLock VerificationReport(
             success = false,
@@ -226,10 +226,10 @@ class DependencyInstaller(
             errorMessage = msg,
           )
         }
-        logManager.append(LogLevel.SUCCESS, "Verified ${srcCheck.checkedCount} protected vault modules in RAM.", "installer")
+        logManager.append(LogLevel.SUCCESS, "Verified ${srcCheck.checkedCount} backend source file(s).", "installer")
 
-        updateProgress(true, "main.py", "SELFTEST", "Step 8/10: Running encrypted core self-test...", 90)
-        logManager.append(LogLevel.SYSTEM, "[SETUP 8/10] Running main.py offline self-test...", "installer")
+        updateProgress(true, "main.py", "SELFTEST", "Step 8/10: Running backend self-test...", 90)
+        logManager.append(LogLevel.SYSTEM, "[SETUP 8/10] Running backend self-test...", "installer")
         val selfTest =
           bridge.runSelftest(
             workingDir = workDir,

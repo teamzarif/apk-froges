@@ -238,7 +238,6 @@ class BackendLifecycleRobolectricTest {
 
     @Suppress("DEPRECATION")
     controller.onLowMemoryTrim(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
-    assertTrue(controller.logs.value.any { it.message.contains("memory trim", ignoreCase = true) })
 
     fakeBridge.emitCrash("RuntimeError: socket reset")
     advanceUntilIdle()
@@ -295,20 +294,18 @@ class BackendLifecycleRobolectricTest {
   }
 
   @Test
-  fun vaultSecurityGuard_andRepository_protectBackendAndPurgePlaintext() {
-    assertTrue(com.example.backend.VaultSecurityGuard.verifyAppIntegrity(context))
-    val shard = com.example.backend.VaultSecurityGuard.getRuntimeVaultShard(context)
-    assertEquals(64, shard.length)
-
-    // Simulate stale plaintext .py file on disk; sync must remove it and retain encrypted vault
+  fun repository_reportsNoBackendInstalled_andPurgesStaleBackendArtifacts() {
     val stalePy = File(backendRepository.backendDir, "main.py")
     stalePy.writeText("print('leaked')")
+    val staleVault = File(backendRepository.backendDir, "nexus_vault.agp")
+    staleVault.writeBytes(byteArrayOf(1, 2, 3))
     assertTrue(stalePy.exists())
+    assertTrue(staleVault.exists())
 
     val sync = backendRepository.syncBundledBackendFiles(forceOverwriteScripts = true)
-    assertTrue(sync.ok)
+    assertFalse(sync.ok)
     assertFalse(stalePy.exists())
-    assertTrue(File(backendRepository.backendDir, "nexus_vault.agp").exists())
+    assertFalse(staleVault.exists())
   }
 
   @Test

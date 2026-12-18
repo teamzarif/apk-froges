@@ -79,18 +79,6 @@ android {
 chaquopy {
   defaultConfig {
     version = "3.11"
-    pip {
-      install("aiohttp==3.10.10")
-      install("httpx==0.27.0")
-      install("requests==2.31.0")
-      install("pycryptodome==3.21.0")
-      install("protobuf==4.25.3")
-      install("protobuf-decoder==0.3.0")
-      install("colorama==0.4.6")
-      install("google-play-scraper==1.2.4")
-      install("urllib3==2.2.1")
-      install("certifi")
-    }
   }
 }
 

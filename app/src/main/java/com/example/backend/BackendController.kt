@@ -88,7 +88,7 @@ class BackendController(
       } else {
         logManager.append(
           LogLevel.INFO,
-          "DZ GUILD BOT initialized. Press START to verify runtime & launch backend.",
+          "DZ GUILD BOT initialized. Current backend deleted — no backend installed.",
           "system",
         )
       }
@@ -199,7 +199,7 @@ class BackendController(
 
         val workDir = backendRepository.backendDir.absolutePath
         val siteDir = backendRepository.sitePackagesDir.absolutePath
-        logManager.append(LogLevel.SYSTEM, "Launching encrypted backend entry point: main.py", "controller")
+        logManager.append(LogLevel.SYSTEM, "Launching backend entry point: ${info.entryPoint}", "controller")
 
         val startOp =
           runtimeManager.getBridge().startBackend(
