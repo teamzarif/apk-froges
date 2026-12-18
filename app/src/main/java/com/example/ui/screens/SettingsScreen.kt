@@ -94,6 +94,49 @@ fun SettingsScreen(
 
   val snackbarHostState = remember { SnackbarHostState() }
   var showResetDialog by remember { mutableStateOf(false) }
+  var showRemoveAccountsDialog by remember { mutableStateOf(false) }
+
+  val exportLogsLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+      if (uri != null) {
+        scope.launch {
+          try {
+            val report = viewModel.buildDiagnosticReport()
+            withContext(Dispatchers.IO) {
+              context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(report.toByteArray(Charsets.UTF_8))
+              }
+            }
+            viewModel.notifyMessage("Diagnostic report exported.")
+          } catch (e: Exception) {
+            viewModel.notifyMessage("Export failed: ${e.message}")
+          }
+        }
+      }
+    }
+
+  val exportBackupLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+      if (uri != null) {
+        scope.launch {
+          try {
+            val fileCount =
+              withContext(Dispatchers.IO) {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                  viewModel.writeBackupZip(out)
+                } ?: 0
+              }
+            viewModel.notifyMessage("Backup exported ($fileCount file(s)).")
+          } catch (e: Exception) {
+            viewModel.notifyMessage("Backup failed: ${e.message}")
+          }
+        }
+      }
+    }
 
   LaunchedEffect(Unit) {
     viewModel.onVerifyDependencies()
@@ -262,6 +305,47 @@ fun SettingsScreen(
           }
 
           item {
+            SettingsCard(title = "MAINTENANCE & TOOLS", accent = CyberPalette.NeonCyan) {
+              SettingsActionButton(
+                label = "Verify Dependencies",
+                icon = Icons.Outlined.RestartAlt,
+                accent = CyberPalette.NeonCyan,
+                enabled = true,
+                onClick = { viewModel.onVerifyDependencies() },
+              )
+              SettingsActionButton(
+                label = "Repair Dependencies",
+                icon = Icons.Outlined.Build,
+                accent = CyberPalette.NeonPurple,
+                enabled = true,
+                onClick = { viewModel.onRepairDependencies() },
+              )
+              SettingsActionButton(
+                label = "Remove Saved Accounts",
+                icon = Icons.Outlined.DeleteSweep,
+                accent = CyberPalette.ErrorRed,
+                enabled = true,
+                onClick = { showRemoveAccountsDialog = true },
+              )
+              HorizontalDivider(color = CyberPalette.SubtleBorder.copy(alpha = 0.25f))
+              SettingsActionButton(
+                label = "Export Diagnostics Report",
+                icon = Icons.Outlined.Download,
+                accent = CyberPalette.NeonGreen,
+                enabled = true,
+                onClick = { exportLogsLauncher.launch("dz_guild_bot_diagnostics.txt") },
+              )
+              SettingsActionButton(
+                label = "Export Backup (ZIP)",
+                icon = Icons.Outlined.Archive,
+                accent = CyberPalette.NeonGreen,
+                enabled = true,
+                onClick = { exportBackupLauncher.launch("dz_guild_bot_backup.zip") },
+              )
+            }
+          }
+
+          item {
             SettingsCard(title = "ABOUT APPLICATION", accent = CyberPalette.NeonPurple) {
               Text(
                 text = "DZ GUILD BOT v1.0",
@@ -305,6 +389,37 @@ fun SettingsScreen(
       },
       dismissButton = {
         TextButton(onClick = { showResetDialog = false }) {
+          Text("CANCEL", color = CyberPalette.NeonCyan)
+        }
+      },
+    )
+  }
+
+  if (showRemoveAccountsDialog) {
+    AlertDialog(
+      onDismissRequest = { showRemoveAccountsDialog = false },
+      containerColor = CyberPalette.CardBackground,
+      titleContentColor = CyberPalette.ErrorRed,
+      textContentColor = CyberPalette.PrimaryText,
+      title = { Text("Remove Saved Accounts?") },
+      text = {
+        Text(
+          "This deletes the backend's saved account list. Team files and console logs are kept.",
+          style = MaterialTheme.typography.bodyMedium,
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showRemoveAccountsDialog = false
+            viewModel.removeExistingAccounts()
+          }
+        ) {
+          Text("REMOVE", color = CyberPalette.ErrorRed)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showRemoveAccountsDialog = false }) {
           Text("CANCEL", color = CyberPalette.NeonCyan)
         }
       },
