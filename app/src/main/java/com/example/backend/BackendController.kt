@@ -194,7 +194,7 @@ class BackendController(
       try {
         val info = runtimeManager.initializeRuntime()
         _runtimeInfo.value = info
-        wakeLockManager.acquire()
+        // Auto wake-lock intentionally disabled: users toggle it from the UI.
         serviceController.startForeground("Starting Python backend...")
 
         val workDir = backendRepository.backendDir.absolutePath
@@ -435,7 +435,7 @@ class BackendController(
         _status.value = BackendStatus.RUNNING
         if (_startedAtMs.value == null) _startedAtMs.value = System.currentTimeMillis()
         serviceController.updateNotification("Backend is running")
-        logManager.append(LogLevel.SUCCESS, detail.ifBlank { "Backend running." }, "runtime")
+        // No console line here: the header status chip already reflects it.
       }
       "STOPPED" -> {
         _promptState.value = PromptState()

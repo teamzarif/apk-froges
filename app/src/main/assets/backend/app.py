@@ -2614,6 +2614,20 @@ def _terminal_step_clear(step_title: str = '') -> None:
             pass
 
 
+def _print_panel(title: str, rows) -> None:
+    """Pretty boxed panel for wizard step details (mobile-width friendly)."""
+    rows = [str(r) for r in rows]
+    try:
+        width = max(38, max((len(r) for r in rows), default=0) + 6, len(title) + 8)
+        print_colored(f'  ┌─ {title} ' + '─' * max(2, width - 5 - len(title)), Colors.MAGENTA)
+        for row in rows:
+            print(f'  │  {row}')
+        print_colored('  └' + '─' * width, Colors.MAGENTA)
+    except Exception:
+        for row in rows:
+            print(f'  {row}')
+
+
 def _wizard_progress(msg: str) -> None:
     try:
         print_info(str(msg))
@@ -2654,8 +2668,10 @@ async def _startup_setup_wizard():
 
     # STEP 1/3 - REGION SELECT
     _terminal_step_clear('STEP 1/3 · REGION SELECT')
-    print_success('  1. Bangladesh(BD)')
-    print_success('  2. India(IN)')
+    _print_panel('SELECT REGION', [
+        '1. Bangladesh(BD)',
+        '2. India(IN)',
+    ])
     region = None
     while region is None:
         raw = await _ask('Region select - type 1 or 2 and send: ')
@@ -2666,17 +2682,18 @@ async def _startup_setup_wizard():
         else:
             print_error(f'Invalid "{raw}" - reply 1 for Bangladesh(BD) or 2 for India(IN).')
     print_success(f'Region selected: {region}')
+    print_info(f'  ✓ Server region : {region} ({ "Bangladesh" if region == "BD" else "India" })')
 
     # STEP 2/3 - ACCOUNT STEP
     existing = _load_existing_account_records()
     existing_count = len(existing)
     _terminal_step_clear('STEP 2/3 · ACCOUNT STEP')
-    print_success('  1. 1 Squad (create a fresh squad of 4 guest bots)')
-    print_success('  2. 2 Squad (create two fresh squads of 4 guest bots each)')
-    if existing_count:
-        print(f'  3. Use Existing Accounts ({existing_count} found)')
-    else:
-        print('  3. Use Existing Accounts (not found)')
+    _print_panel('CHOOSE ACCOUNT MODE', [
+        '1. 1 Squad (create a fresh squad of 4 guest bots)',
+        '2. 2 Squad (create two fresh squads of 4 guest bots each)',
+        f'3. Use Existing Accounts ({existing_count} found)' if existing_count
+        else '3. Use Existing Accounts (not found)',
+    ])
     squad_groups = []
     while True:
         raw = await _ask('Account step - type 1, 2 or 3 and send: ')
@@ -2694,6 +2711,12 @@ async def _startup_setup_wizard():
             squad_count = 0
             break
         print_error(f'Invalid "{raw}" - reply 1, 2 or 3.')
+    mode_label = {
+        1: '1 Squad x 4 bots = 4 fresh accounts',
+        2: '2 Squads x 4 bots = 8 fresh accounts',
+        0: f'Use existing ({existing_count} account(s))',
+    }[squad_count]
+    print_success(f'  ✓ Mode selected : {mode_label}')
 
     if squad_count:
         _terminal_step_clear(f'CREATING ACCOUNTS · {squad_count} SQUAD(s) x {_SQUAD_SIZE} · REGION {region}')
@@ -2721,6 +2744,10 @@ async def _startup_setup_wizard():
 
     # STEP 3/3 - GUILD CLAN ID
     _terminal_step_clear('STEP 3/3 · GUILD CLAN ID')
+    _print_panel('GUILD CLAN ID', [
+        'Enter your guild clan ID (digits only).',
+        'Example: 9876543210',
+    ])
     clan_id = ''
     while not clan_id:
         raw = await _ask('Enter Guild Clan ID (digits only) and send: ')
@@ -2730,6 +2757,7 @@ async def _startup_setup_wizard():
         else:
             print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only.')
     print_success(f'Guild Clan ID set: {clan_id}')
+    print_info(f'  ✓ Bots will join guild {clan_id} in {region}')
     return region, clan_id, squad_groups
 
 
@@ -2755,6 +2783,13 @@ async def _run_setup_and_start() -> None:
         total = await _spawn_wizard_teams(region, clan_id, squad_groups)
         if total:
             print_success(f'DZ engine running: {total} bot(s) | Region: {region} | Guild Clan: {clan_id}')
+            _print_panel('DZ ENGINE ONLINE', [
+                f'Bots         : {total}',
+                f'Squads       : {len(squad_groups)}',
+                f'Region       : {region}',
+                f'Guild Clan   : {clan_id}',
+                'Terminal     : type help for all commands',
+            ])
         else:
             print_error('No bots started. Type "setup" to retry, or "help" for commands.')
     else:
@@ -2788,8 +2823,10 @@ async def _add_accounts_flow() -> None:
         return str(raw or '').strip()
 
     _terminal_step_clear('ADD ACCOUNTS · REGION SELECT')
-    print_success('  1. Bangladesh(BD)')
-    print_success('  2. India(IN)')
+    _print_panel('SELECT REGION', [
+        '1. Bangladesh(BD)',
+        '2. India(IN)',
+    ])
     region = None
     while region is None:
         raw = await _ask('Region select - type 1 or 2 and send: ')
@@ -2800,8 +2837,13 @@ async def _add_accounts_flow() -> None:
         else:
             print_error(f'Invalid "{raw}" - reply 1 for Bangladesh(BD) or 2 for India(IN).')
     print_success(f'Region selected: {region}')
+    print_info(f'  ✓ Server region : {region} ({ "Bangladesh" if region == "BD" else "India" })')
 
     _terminal_step_clear('ADD ACCOUNTS · ACCOUNT COUNT')
+    _print_panel('ACCOUNT COUNT', [
+        'How many guest accounts? (1-12)',
+        'Valid range: 1 to 12 guest bots',
+    ])
     count = None
     while count is None:
         raw = await _ask('How many guest accounts? (1-12): ')
@@ -2810,6 +2852,7 @@ async def _add_accounts_flow() -> None:
         else:
             print_error(f'Invalid "{raw}" - enter a number between 1 and 12.')
     print_success(f'Account count set: {count}')
+    print_info(f'  ✓ Generation plan : {count} DZ guest account(s) in {region}')
 
     _terminal_step_clear('ADD ACCOUNTS · GUILD CLAN ID')
     clan_id = ''

@@ -631,7 +631,6 @@
 
     .wakelock-pill:active,
     .icon-btn:active,
-    .quick-pill:active,
     .action-btn:active,
     .send-btn:active,
     .settings-action-btn:active {
@@ -719,51 +718,6 @@
     }
     .badge-uptime.online .stat-ico { background: rgba(46, 230, 167, 0.13); color: var(--green); }
     .badge-uptime.online .stat-value { color: var(--green); text-shadow: 0 0 12px rgba(46, 230, 167, 0.4); }
-
-    /* ============================================================
-       7. QUICK COMMAND ROW
-       ============================================================ */
-    .quick-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      overflow-x: auto;
-      padding: 2px 2px 4px 2px;
-      scrollbar-width: none;
-      flex-shrink: 0;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
-      mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
-    }
-    .quick-row::-webkit-scrollbar { display: none; }
-
-    .quick-pill {
-      flex-shrink: 0;
-      min-height: 34px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-family: var(--font-display);
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 1.2px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(152, 164, 190, 0.14);
-      color: rgba(140, 148, 168, 0.5);
-      cursor: default;
-      transition: transform 0.14s ease, border-color 0.24s ease, background 0.24s ease, color 0.24s ease, box-shadow 0.24s ease;
-    }
-
-    .quick-pill.enabled {
-      cursor: pointer;
-      border-color: color-mix(in srgb, var(--pill-accent) 45%, transparent);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--pill-accent) 16%, rgba(10, 13, 24, 0.85)), color-mix(in srgb, var(--pill-accent) 7%, rgba(10, 13, 24, 0.85)));
-      color: var(--pill-accent);
-      box-shadow: 0 0 14px color-mix(in srgb, var(--pill-accent) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .quick-pill.enabled:hover {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--pill-accent) 24%, rgba(10, 13, 24, 0.85)), color-mix(in srgb, var(--pill-accent) 10%, rgba(10, 13, 24, 0.85)));
-      translate: 0 -1px;
-    }
 
     /* ============================================================
        8. PROGRESS & ERROR BANNERS
@@ -1293,124 +1247,6 @@
       pointer-events: auto;
       transform: translateX(-50%) translateY(0);
     }
-
-    /* ============================================================
-       10. FLOATING RUNTIME ORB
-       ============================================================ */
-    .a9x-widget-wrap {
-      position: absolute;
-      right: 10px;
-      bottom: 10px;
-      z-index: 5;
-      width: 78px;
-      height: 78px;
-      display: grid;
-      place-items: center;
-    }
-
-    .a9x-ripple {
-      position: absolute;
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      border: 1.5px solid var(--status-color);
-      background: transparent;
-      display: none;
-      pointer-events: none;
-    }
-
-    .a9x-ripple.active {
-      display: block;
-      animation: widgetRipple 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-    }
-
-    .a9x-btn {
-      position: relative;
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background:
-        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.2), transparent 45%),
-        radial-gradient(circle at 72% 88%, rgba(0, 0, 0, 0.5), transparent 58%),
-        radial-gradient(circle at 50% 50%, rgba(23, 31, 58, 0.94), rgba(8, 12, 24, 0.97));
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow:
-        0 6px 14px rgba(2, 4, 10, 0.5),
-        0 20px 44px rgba(0, 0, 0, 0.55),
-        0 0 22px color-mix(in srgb, var(--status-color) 28%, transparent),
-        inset 0 1px 2px rgba(255, 255, 255, 0.3),
-        inset 0 -8px 16px rgba(0, 0, 0, 0.5);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      padding: 0;
-      transition: scale 0.15s ease, box-shadow 0.3s ease;
-      animation: orbFloat 4.6s ease-in-out infinite;
-    }
-
-    .a9x-btn:active { scale: 0.88; }
-
-    .a9x-btn::before {
-      content: '';
-      position: absolute;
-      inset: -8px;
-      border-radius: 50%;
-      border: 1px dashed color-mix(in srgb, var(--status-color) 42%, transparent);
-      opacity: 0.35;
-      animation: spinSlow 20s linear infinite;
-      pointer-events: none;
-    }
-
-    .a9x-btn.running::before {
-      opacity: 0.8;
-      animation-duration: 8s;
-      border-color: color-mix(in srgb, var(--status-color) 58%, transparent);
-    }
-
-    .a9x-orbit-svg {
-      position: absolute;
-      inset: 4px;
-      width: 54px;
-      height: 54px;
-    }
-
-    .a9x-orbit-outer { transform-origin: 27px 27px; }
-    .a9x-orbit-inner { transform-origin: 27px 27px; }
-
-    .a9x-btn.running .a9x-orbit-outer { animation: spinSlow 2.4s linear infinite; }
-    .a9x-btn.running .a9x-orbit-inner { animation: spinReverse 1.7s linear infinite; }
-
-    .a9x-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      z-index: 1;
-    }
-
-    .a9x-label {
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-      background: var(--grad-accent);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .a9x-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--status-color);
-      box-shadow: 0 0 8px 0 var(--status-color);
-      transition: background 0.3s ease;
-    }
-
-    .a9x-btn.running .a9x-dot { animation: pulseOpacity 0.9s ease-in-out infinite; }
 
     /* ============================================================
        11. LIFECYCLE CONTROLS
@@ -2070,8 +1906,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .aurora, .avatar-ring, .vip-badge::after, .watermark-reticle,
-      .a9x-btn.running .a9x-orbit-outer, .a9x-btn.running .a9x-orbit-inner,
-      .a9x-btn::before, .a9x-btn, .brand-title, .send-btn.enabled,
+      .brand-title, .send-btn.enabled,
       .modal-card, .progress-fill::after, .empty-glyph::after,
       .screen-stack::before { animation: none !important; }
       .screen, .screen-console > *,
@@ -2288,7 +2123,7 @@
     .console-titlebar.stepping .console-status-chip { display: none; }
 
     /* ripple micro-interaction */
-    .icon-btn, .quick-pill, .send-btn, .text-btn { position: relative; overflow: hidden; }
+    .icon-btn, .send-btn, .text-btn { position: relative; overflow: hidden; }
     @keyframes rippleOut { to { transform: scale(2.7); opacity: 0; } }
     .ripple-fx {
       position: absolute;
@@ -2331,6 +2166,234 @@
       .engine-running .console-scroll > .log-line:last-child .log-content::after { animation: none !important; }
       #boot-splash { display: none !important; }
     }
+    /* ============================================================
+       17. LIQUID GLASS OVERHAUL v4 — pro glassmorphism system
+       ============================================================ */
+    :root {
+      --lg-bg:
+        linear-gradient(155deg,
+          rgba(255, 255, 255, 0.115) 0%,
+          rgba(255, 255, 255, 0.045) 34%,
+          rgba(139, 124, 255, 0.075) 66%,
+          rgba(62, 214, 255, 0.05) 100%);
+      --lg-edge: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.34),
+        rgba(255, 255, 255, 0.05) 38%,
+        rgba(139, 124, 255, 0.4) 62%,
+        rgba(62, 214, 255, 0.28));
+      --lg-blur: blur(26px) saturate(1.75);
+      --lg-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        inset 0 -1px 1px rgba(139, 124, 255, 0.1),
+        0 24px 60px rgba(2, 4, 12, 0.55);
+    }
+
+    @keyframes lgSheen {
+      0%, 55% { transform: translateX(-130%) skewX(-18deg); opacity: 0; }
+      62% { opacity: 0.85; }
+      86%, 100% { transform: translateX(230%) skewX(-18deg); opacity: 0; }
+    }
+    @keyframes lgLensSpin { to { transform: rotate(360deg); } }
+    @keyframes lgAuroraDrift {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      33% { transform: translate3d(6vw, -4vh, 0) scale(1.16); }
+      66% { transform: translate3d(-5vw, 3vh, 0) scale(0.92); }
+    }
+    @keyframes lgEdgeHue {
+      0%, 100% { filter: hue-rotate(0deg); }
+      50% { filter: hue-rotate(26deg); }
+    }
+
+    /* rotating lens flare deep in the background */
+    .bg-lens {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      width: 150vmax;
+      height: 150vmax;
+      margin-left: -75vmax;
+      margin-top: -75vmax;
+      z-index: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      background: conic-gradient(
+        from 0deg,
+        rgba(139, 124, 255, 0.085), transparent 14%,
+        rgba(62, 214, 255, 0.07) 26%, transparent 42%,
+        rgba(167, 139, 250, 0.09) 58%, transparent 74%,
+        rgba(94, 162, 255, 0.075) 88%, rgba(139, 124, 255, 0.085));
+      filter: blur(42px);
+      animation: lgLensSpin 46s linear infinite;
+      opacity: 0.75;
+    }
+
+    /* core glass recipe — header, console panel, settings surfaces */
+    .glass-card {
+      background: var(--lg-bg);
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      box-shadow: var(--lg-shadow);
+    }
+    .glass-card::before {
+      background: var(--lg-edge);
+      animation: lgEdgeHue 9s ease-in-out infinite;
+    }
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.16) 50%, transparent 70%);
+      transform: translateX(-130%) skewX(-18deg);
+      animation: lgSheen 9.5s ease-in-out infinite;
+      z-index: 1;
+    }
+
+    /* header: floating glass slab */
+    .app-header { padding: 13px 15px; border-radius: 24px; }
+
+    /* stat chips: glass tiles */
+    .stat-card {
+      background: var(--lg-bg);
+      backdrop-filter: blur(18px) saturate(1.6);
+      -webkit-backdrop-filter: blur(18px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 12px 30px rgba(2, 4, 12, 0.42);
+    }
+    .stat-ico { box-shadow: 0 0 14px rgba(139, 124, 255, 0.22); }
+
+    /* console: liquid glass terminal */
+    .console-panel {
+      background:
+        linear-gradient(180deg, rgba(10, 13, 22, 0.72), rgba(6, 8, 15, 0.86)),
+        var(--lg-bg);
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      box-shadow: var(--lg-shadow);
+    }
+    .console-panel::before {
+      background: var(--lg-edge);
+      animation: lgEdgeHue 9s ease-in-out infinite;
+    }
+    .console-titlebar {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .log-line { background: rgba(255, 255, 255, 0.016); border-radius: 8px; }
+    .log-line:hover { background: rgba(255, 255, 255, 0.05); transition: background 0.25s ease; }
+
+    /* lifecycle buttons: glossy glass capsules */
+    .action-btn {
+      background: var(--lg-bg);
+      backdrop-filter: blur(18px) saturate(1.6);
+      -webkit-backdrop-filter: blur(18px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -2px 6px rgba(139, 124, 255, 0.08),
+        0 14px 34px rgba(2, 4, 12, 0.45);
+    }
+    .action-btn.enabled {
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 45%),
+        color-mix(in srgb, var(--btn-accent) 26%, transparent);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -2px 8px color-mix(in srgb, var(--btn-accent) 22%, transparent),
+        0 14px 38px color-mix(in srgb, var(--btn-accent) 30%, transparent);
+    }
+    .action-btn.enabled:hover { transform: translateY(-2px); }
+    .action-btn.enabled:active { transform: translateY(0) scale(0.97); }
+    #start-btn.enabled {
+      background:
+        linear-gradient(165deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05) 42%),
+        linear-gradient(140deg, #34F5B8 0%, #17C98C 55%, #0FA971 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 16px 42px rgba(23, 201, 140, 0.42),
+        0 0 26px rgba(46, 230, 167, 0.2);
+    }
+
+    /* command bar: liquid pill with focus ring */
+    .cmd-bar {
+      background: var(--lg-bg);
+      backdrop-filter: var(--lg-blur);
+      -webkit-backdrop-filter: var(--lg-blur);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        0 16px 40px rgba(2, 4, 12, 0.5);
+      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .cmd-bar:focus-within {
+      border-color: rgba(139, 124, 255, 0.55);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        0 0 0 3px rgba(139, 124, 255, 0.16),
+        0 0 34px rgba(139, 124, 255, 0.22),
+        0 16px 40px rgba(2, 4, 12, 0.5);
+    }
+    .cmd-prompt { text-shadow: 0 0 12px rgba(62, 214, 255, 0.5); }
+
+    /* settings cards */
+    .settings-card {
+      background: var(--lg-bg);
+      backdrop-filter: blur(20px) saturate(1.55);
+      -webkit-backdrop-filter: blur(20px) saturate(1.55);
+      border-radius: 18px;
+      box-shadow: var(--lg-shadow);
+    }
+
+    /* modal & toast: deep glass */
+    .modal-backdrop { backdrop-filter: blur(14px) brightness(0.75); -webkit-backdrop-filter: blur(14px) brightness(0.75); }
+    .modal-card {
+      background: var(--lg-bg);
+      backdrop-filter: blur(30px) saturate(1.8);
+      -webkit-backdrop-filter: blur(30px) saturate(1.8);
+      border-radius: 24px;
+      box-shadow: var(--lg-shadow), 0 0 60px rgba(139, 124, 255, 0.12);
+    }
+    .toast-banner {
+      background: var(--lg-bg);
+      backdrop-filter: blur(24px) saturate(1.7);
+      -webkit-backdrop-filter: blur(24px) saturate(1.7);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: var(--lg-shadow);
+      border-radius: 999px;
+    }
+
+    /* icon buttons & wakelock pill */
+    .icon-btn {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 22px rgba(2, 4, 12, 0.4);
+    }
+    .wakelock-pill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 22px rgba(2, 4, 12, 0.4); }
+
+    /* empty state glass glyph */
+    .empty-glyph {
+      background: var(--lg-bg);
+      backdrop-filter: blur(16px) saturate(1.5);
+      -webkit-backdrop-filter: blur(16px) saturate(1.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 36px rgba(2, 4, 12, 0.45);
+    }
+
+    /* aurora blobs drift more vividly */
+    .aurora-1 { animation: lgAuroraDrift 22s ease-in-out infinite; }
+    .aurora-2 { animation: lgAuroraDrift 27s ease-in-out infinite reverse; }
+    .aurora-3 { animation: lgAuroraDrift 32s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-lens, .glass-card::after, .glass-card::before, .console-panel::before,
+      .aurora-1, .aurora-2, .aurora-3 { animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2353,6 +2416,7 @@
     <div class="bg-dots"></div>
     <div class="bg-noise"></div>
     <div class="bg-vignette"></div>
+    <div class="bg-lens" aria-hidden="true"></div>
     <span class="bg-fp" style="--fp-l: 6%;  --fp-s: 3px;   --fp-d: 17s;   --fp-a: 0s;    --fp-x: 5vw;  --fp-c: rgba(139,124,255,0.7);  --fp-o: 0.55;"></span>
     <span class="bg-fp" style="--fp-l: 14%; --fp-s: 2px;   --fp-d: 22s;   --fp-a: 2.5s;  --fp-x: -3vw; --fp-c: rgba(62,214,255,0.65);  --fp-o: 0.5;"></span>
     <span class="bg-fp" style="--fp-l: 25%; --fp-s: 4px;   --fp-d: 19s;   --fp-a: 5s;    --fp-x: 7vw;  --fp-c: rgba(94,162,255,0.6);   --fp-o: 0.42;"></span>
@@ -2425,7 +2489,7 @@
         </header>
 
         <!-- Telemetry Stats -->
-        <section class="stats-row" aria-label="Runtime telemetry">
+        <section class="stats-row" aria-label="Runtime status">
           <div id="badge-uptime" class="stat-card badge-uptime">
             <span class="stat-ico">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M9 2h6"></path></svg>
@@ -2457,7 +2521,6 @@
 
         <!-- Quick Commands -->
         <section aria-label="Quick commands">
-          <div id="quick-commands-row" class="quick-row" data-testid="quick_commands_row"></div>
         </section>
 
         <!-- Install Progress Card -->
@@ -2539,26 +2602,6 @@
               <span>LATEST</span>
             </button>
 
-            <!-- Floating DZ Runtime Widget -->
-            <div class="a9x-widget-wrap">
-              <span id="a9x-ripple" class="a9x-ripple"></span>
-              <button id="a9x-widget-btn" class="a9x-btn" type="button" data-testid="a9x_floating_widget" aria-label="DZ Runtime Widget">
-                <svg class="a9x-orbit-svg" viewBox="0 0 56 56">
-                  <circle cx="28" cy="28" r="25" fill="none" stroke="currentColor" stroke-opacity="0.1" stroke-width="2.6" style="color: rgba(255,255,255,0.5);" />
-                  <g class="a9x-orbit-outer">
-                    <circle cx="28" cy="28" r="25" fill="none" stroke="var(--status-color)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="48 110" />
-                    <circle cx="28" cy="28" r="25" fill="none" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="48 110" stroke-dashoffset="78" />
-                  </g>
-                  <g class="a9x-orbit-inner">
-                    <circle cx="28" cy="28" r="20" fill="none" stroke="#3ED6FF" stroke-opacity="0.85" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="76 50" />
-                  </g>
-                </svg>
-                <span class="a9x-center">
-                  <span class="a9x-label">DZ</span>
-                  <span class="a9x-dot"></span>
-                </span>
-              </button>
-            </div>
           </div>
         </section>
 
@@ -2682,41 +2725,11 @@
   </div>
 
   <!-- DZ Telemetry Modal -->
-  <div id="telemetry-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-title">DZ RUNTIME TELEMETRY</div>
-      <div class="modal-body">
-        <div id="tm-status">Status: IDLE</div>
-        <div id="tm-wakelock" style="color: var(--muted);">CPU WakeLock: OFF</div>
-        <div id="tm-entry">Entry Point: main.py</div>
-        <div id="tm-python">Python: 3.11 (Chaquopy) (arm64-v8a)</div>
-        <div id="tm-teams">Saved Teams: 0</div>
-        <div id="tm-storage">Free Storage: 0 MB</div>
-        <div id="tm-ram">Available RAM: 0 MB</div>
-        <div id="tm-scroll" style="color: var(--muted); margin-top: 2px;">Console Auto-Scroll: ON</div>
-      </div>
-      <div class="modal-actions">
-        <button id="tm-toggle-scroll" class="text-btn" style="color: var(--purple); border-color: rgba(167, 139, 250, 0.4);" type="button">PAUSE SCROLL</button>
-        <button id="tm-close" class="text-btn" type="button">CLOSE</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Snackbar Toast -->
   <div id="toast-banner" class="toast-banner" role="status"></div>
 
   <script>
     (function () {
-      const QUICK_COMMANDS = [
-        { code: '1', label: '1 • SQUAD', accent: '#5EA2FF' },
-        { code: '2', label: '2 • ADD ACC', accent: '#A78BFA' },
-        { code: '3', label: '3 • STATUS', accent: '#2EE6A7' },
-        { code: '4', label: '4 • PAUSE', accent: '#FFC24D' },
-        { code: '5', label: '5 • RESUME', accent: '#3ED6FF' },
-        { code: '6', label: '6 • STOP BOTS', accent: '#FF5C7A' },
-        { code: '0', label: '0 • EXIT', accent: '#7C88A6' },
-      ];
-
       const STATUS_COLORS = {
         IDLE: '#7C88A6',
         INSTALLING: '#A78BFA',
@@ -2746,7 +2759,6 @@
       };
 
       let currentScreen = 'console';
-      let telemetryOpen = false;
       let toastTimer = null;
       let renderedLogCount = 0;
       let lastRenderedLogId = null;
@@ -2755,22 +2767,6 @@
       let expectingCmdSync = false;
 
       const el = (id) => document.getElementById(id);
-
-      const quickRow = el('quick-commands-row');
-      QUICK_COMMANDS.forEach((chip) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'quick-pill';
-        btn.dataset.code = chip.code;
-        btn.dataset.testid = 'quick_cmd_' + chip.code;
-        btn.style.setProperty('--pill-accent', chip.accent);
-        btn.textContent = chip.label;
-        btn.addEventListener('click', () => {
-          if (state.status !== 'RUNNING') return;
-          callNative('quickCommand', chip.code);
-        });
-        quickRow.appendChild(btn);
-      });
 
       function callNative(method, ...args) {
         if (hasNative && typeof window.AndroidNative[method] === 'function') {
@@ -2781,7 +2777,7 @@
       }
 
       function syncBackState() {
-        const canGoBack = telemetryOpen || currentScreen === 'settings';
+        const canGoBack = currentScreen === 'settings';
         if (hasNative && typeof window.AndroidNative.onUiNavState === 'function') {
           window.AndroidNative.onUiNavState(Boolean(canGoBack));
         }
@@ -2837,12 +2833,6 @@
         el('screen-settings').classList.remove('active');
         el('screen-settings').setAttribute('aria-hidden', 'true');
         el('screen-console').classList.remove('hidden');
-        syncBackState();
-      }
-
-      function setTelemetryOpen(open) {
-        telemetryOpen = open;
-        el('telemetry-modal').classList.toggle('visible', open);
         syncBackState();
       }
 
@@ -3019,11 +3009,6 @@
         el('logs-teams-text').textContent = `${logsCount} LOGS • ${teamsCount} TEAMS`;
         el('ram-text').textContent = `${state.dataSummary?.availableRamMb ?? 0}MB`;
 
-        const quickEnabled = status === 'RUNNING';
-        document.querySelectorAll('.quick-pill').forEach((p) => {
-          p.classList.toggle('enabled', quickEnabled);
-        });
-
         const prog = state.installProgress || {};
         const progCard = el('install-progress-card');
         progCard.classList.toggle('visible', Boolean(prog.active));
@@ -3040,9 +3025,6 @@
         if (showErr) {
           el('error-banner-text').textContent = state.lastError;
         }
-
-        el('a9x-ripple').classList.toggle('active', isTransition);
-        el('a9x-widget-btn').classList.toggle('running', isTransition);
 
         const startEnabled = status === 'IDLE' || status === 'READY' || status === 'STOPPED' || status === 'ERROR';
         const stopEnabled = status === 'RUNNING' || status === 'STARTING';
@@ -3137,18 +3119,6 @@
           }).join('');
         }
 
-        el('tm-status').textContent = `Status: ${status}`;
-        const tmWake = el('tm-wakelock');
-        tmWake.textContent = `CPU WakeLock: ${state.isWakeLockHeld ? 'ACTIVE (Partial)' : 'OFF'}`;
-        tmWake.style.color = state.isWakeLockHeld ? 'var(--green)' : 'var(--muted)';
-        el('tm-entry').textContent = `Entry Point: ${rt.entryPoint || 'main.py'}`;
-        el('tm-python').textContent = `Python: ${rt.pythonVersion || '3.11 (Chaquopy)'} (${rt.abi || 'arm64-v8a'})`;
-        el('tm-teams').textContent = `Saved Teams: ${ds.savedTeamsCount ?? 0}`;
-        el('tm-storage').textContent = `Free Storage: ${ds.freeStorageMb ?? 0} MB`;
-        el('tm-ram').textContent = `Available RAM: ${ds.availableRamMb ?? 0} MB`;
-        el('tm-scroll').textContent = `Console Auto-Scroll: ${autoScroll ? 'ON' : 'OFF'}`;
-        el('tm-toggle-scroll').textContent = autoScroll ? 'PAUSE SCROLL' : 'RESUME SCROLL';
-
         renderLogs();
       }
 
@@ -3167,19 +3137,6 @@
         const sc = el('console-scroll');
         sc.scrollTop = sc.scrollHeight;
       });
-      el('a9x-widget-btn').addEventListener('click', () => {
-        const sc = el('console-scroll');
-        sc.scrollTop = sc.scrollHeight;
-        setTelemetryOpen(true);
-      });
-      el('tm-close').addEventListener('click', () => setTelemetryOpen(false));
-      el('tm-toggle-scroll').addEventListener('click', () => {
-        callNative('setAutoScroll', !(state.settings?.autoScrollConsole ?? true));
-      });
-      el('telemetry-modal').addEventListener('click', (e) => {
-        if (e.target === el('telemetry-modal')) setTelemetryOpen(false);
-      });
-
       el('start-btn').addEventListener('click', () => callNative('startBackend'));
       el('stop-btn').addEventListener('click', () => callNative('stopBackend'));
       el('restart-btn').addEventListener('click', () => callNative('restartBackend'));
@@ -3230,14 +3187,13 @@
       };
 
       window.__handleBackPress = function () {
-        if (telemetryOpen) { setTelemetryOpen(false); return true; }
         if (currentScreen === 'settings') { closeSettings(); return true; }
         return false;
       };
 
       /* ---- tap ripple micro-interaction ---- */
       document.addEventListener('pointerdown', (e) => {
-        const t = e.target.closest('.action-btn, .quick-pill, .icon-btn, .send-btn, .text-btn, .wakelock-pill, .switch, .jump-latest');
+        const t = e.target.closest('.action-btn, .icon-btn, .send-btn, .text-btn, .wakelock-pill, .switch, .jump-latest');
         if (!t || t.disabled) return;
         const r = t.getBoundingClientRect();
         const size = Math.max(r.width, r.height) * 1.15;
