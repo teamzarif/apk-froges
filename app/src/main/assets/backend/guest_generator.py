@@ -145,6 +145,21 @@ def _clean_body(text, limit: int = 80) -> str:
         return '<unreadable>'
 
 
+def _clean_err_body(text, limit: int = 140) -> str:
+    """Prefer the JSON tail ({"type": ...}, {"msg": ...}) of a mixed binary/JSON
+    server body so error logs show the real reason instead of binary garbage."""
+    try:
+        raw = str(text)
+        idx = raw.find('{"type"')
+        if idx < 0:
+            idx = raw.find('{"msg"')
+        if idx >= 0:
+            return raw[idx:idx + limit].replace('\n', ' ')
+        return _clean_body(raw, limit)
+    except Exception:
+        return _clean_body(text, limit)
+
+
 def encode_varint(n: int) -> bytes:
     if n < 0:
         return b""
@@ -634,7 +649,7 @@ class GarenaClient:
                     break
         return None
 
-    def major_login(self, payload: bytes, login_url: str, release_version: str, retries: int = 3) -> Optional[Dict[str, Any]]:
+    def major_login(self, payload: bytes, login_url: str, release_version: str, retries: int = 5) -> Optional[Dict[str, Any]]:
         base = login_url.rstrip("/")
         url = f"{base}/MajorLogin"
         host_hdr = base.replace("https://", "").replace("http://", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
@@ -651,10 +666,10 @@ class GarenaClient:
                     if resp.status_code == 404:
                         # Fresh guest accounts often 404 (account_not_found) for a
                         # few seconds until registration propagates server-side.
-                        # Back off progressively instead of burning every retry
-                        # within the same second (which always fails).
-                        self.last_error = f"MajorLogin HTTP 404: {body_txt}"
-                        time.sleep(1.5 * (att + 1))
+                        # Be patient: several rounds with growing gaps succeed far
+                        # more often than one quick failure + full re-register.
+                        self.last_error = f"MajorLogin HTTP 404 ({_clean_err_body(resp.text, 120)})"
+                        time.sleep(min(6.0, 2.0 * (att + 1)))
                         break
                     if resp.status_code != 200 or len(resp.content) < 40:
                         self.last_error = f"MajorLogin HTTP {resp.status_code}: {body_txt}"
@@ -892,7 +907,11 @@ class AccountGenerator:
 
                 if not res_json:
                     if callback and api.last_error:
-                        callback(f"[WARN] {api.last_error}")
+                        _le = str(api.last_error)
+                        if "404" in _le and "account_not_found" in _le:
+                            callback("[WARN] MajorLogin 404 (account_not_found) - server is still propagating the new account; retrying...")
+                        else:
+                            callback(f"[WARN] {api.last_error}")
                     continue
 
                 jwt_token = _gd(res_json, 8)

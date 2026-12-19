@@ -4772,6 +4772,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             ts['queue_acked'] = False
                             ts['queue_ack_event'] = asyncio.Event()
                             ts['sm_resend_count'] = 0
+                            ts['ack_nudge_count'] = 0
+                            ts['dispatch_wait_logged_at'] = 0.0
                         sm = start_match_team(int(oid), current_key, current_iv, region=account_region)
                         if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
                             _writer_ref['w'].write(sm)
@@ -4894,6 +4896,24 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         elif _q_age >= 10.5:
                             await _trigger_squad_restart(ts, bytes([(llIl1I11Il11 ^ 233) - 36 & 255 for llIl1I11Il11 in [155, 122, 173, 189, 190, 189, 189, 173, 124, 112, 96, 112, 96, 173, 140, 142, 134, 173, 184, 139, 173, 127, 96, 111, 112, 100, 121, 97, 100, 123, 98, 173, 113, 96, 108, 120]]).decode('utf-8'), rotate_leader=True)
                             break
+                    elif TEAM_MODE and ts.get('queue_acked') and (not ts.get('pk_code')) and (last_start_sent_at > 0.0) and (time.time() - last_start_sent_at >= 20.0) and (int(ts.get('ack_nudge_count', 0)) < 2):
+                        # Server ACKed the queue but no match dispatch arrived.
+                        # Nudge with a fresh ready+start-match (bumps ready_seq so
+                        # all members re-ready) instead of silently idling until
+                        # the 45s watchdog rebuilds the whole squad.
+                        ts['ack_nudge_count'] = int(ts.get('ack_nudge_count', 0)) + 1
+                        oid = current_account_data.get('account_id', own_id_num) if current_account_data else own_id_num
+                        async with ts['lock']:
+                            ts['ready_seq'] = int(ts.get('ready_seq', 0)) + 1
+                        try:
+                            if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
+                                _writer_ref['w'].write(ready_for_game(int(oid), current_key, current_iv, region=account_region))
+                                _writer_ref['w'].write(start_match_team(int(oid), current_key, current_iv, region=account_region))
+                                await _writer_ref['w'].drain()
+                                last_start_sent_at = time.time()
+                                print_info(f"[QUEUE] ACK ok but no dispatch in 20s -> nudged ready+start-match ({ts.get('ack_nudge_count', 0)}/2) [{uid_str}]")
+                        except Exception:
+                            pass
                 except Exception as e:
                     if DEBUG_TEAM_PACKETS:
                         print_warning(f'[SQUAD] start err: {e}')
@@ -5248,6 +5268,11 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         is_leader_now = not TEAM_MODE or ts.get(bytes([(ll11I1ll1l1l ^ 194) - 11 & 255 for ll11I1ll1l1l in [181, 178, 174, 173, 178, 191, 168, 66, 182, 173]]).decode('utf-8')) == uid_str
                         if sd >= MATCH_SEARCH_TIMEOUT and is_leader_now:
                             print_info(f'[SEARCH] Still searching {int(sd)}s / {int(MATCH_SEARCH_TIMEOUT)}s...')
+                        if TEAM_MODE and is_leader_now and ts.get('queue_acked') and (not ts.get('pk_code')):
+                            _dwl = float(ts.get('dispatch_wait_logged_at', 0.0) or 0.0)
+                            if sd >= 15.0 and (now - _dwl) >= 15.0:
+                                ts['dispatch_wait_logged_at'] = now
+                                print_info(f'[SEARCH] Server has the squad queued - waiting for match dispatch ({int(sd)}s)...')
                         if is_leader_now and (sd >= MATCH_SEARCH_TIMEOUT or search_attempts >= MAX_SEARCH_ATTEMPTS) or (not is_leader_now and sd >= MATCH_SEARCH_TIMEOUT + 15.0):
                             rotate_cycle = False
                             do_refresh = False
