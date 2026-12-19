@@ -134,6 +134,17 @@ def now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _clean_body(text, limit: int = 80) -> str:
+    """Strip non-printable/encrypted bytes from server bodies so logs stay readable."""
+    try:
+        raw = str(text)
+        printable = ''.join(ch if 32 <= ord(ch) < 127 else '·' for ch in raw)
+        collapsed = ' '.join(printable.split())
+        return collapsed[:limit] if collapsed else '<empty>'
+    except Exception:
+        return '<unreadable>'
+
+
 def encode_varint(n: int) -> bytes:
     if n < 0:
         return b""
@@ -501,7 +512,7 @@ class GarenaClient:
                     time.sleep(wait_s)
                     continue
                 else:
-                    self.last_error = f"guest:register HTTP {resp.status_code}: {resp.text[:120]}"
+                    self.last_error = f"guest:register HTTP {resp.status_code}: {_clean_body(resp.text, 120)}"
             except Exception as e:
                 self.last_error = f"guest:register err: {e}"
             time.sleep(0.5 * (att + 1))
@@ -601,7 +612,7 @@ class GarenaClient:
                             _HTTP_REL_OVERRIDE[host_hdr] = rver
                             return cand
                         body_low = resp.text.lower()
-                        self.last_error = f"MajorRegister HTTP {resp.status_code}: {resp.text[:100]}"
+                        self.last_error = f"MajorRegister HTTP {resp.status_code}: {_clean_body(resp.text, 100)}"
                         if resp.status_code == 429:
                             ra = resp.headers.get("Retry-After")
                             try:
@@ -627,17 +638,27 @@ class GarenaClient:
         base = login_url.rstrip("/")
         url = f"{base}/MajorLogin"
         host_hdr = base.replace("https://", "").replace("http://", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
-        for _ in range(retries):
+        for att in range(retries):
             for rver in _rel_candidates(release_version, host_hdr):
                 hdrs = self._unity_headers(host_hdr, rver)
                 try:
                     with httpx.Client(verify=False, follow_redirects=True) as hx:
                         resp = hx.post(url, headers=hdrs, content=payload, timeout=8.0)
+                    body_txt = _clean_body(resp.text, 100)
                     if resp.status_code in (401, 500):
-                        self.last_error = f"MajorLogin HTTP {resp.status_code}: {resp.text[:100]}"
+                        self.last_error = f"MajorLogin HTTP {resp.status_code}: {body_txt}"
                         continue
+                    if resp.status_code == 404:
+                        # Fresh guest accounts often 404 (account_not_found) for a
+                        # few seconds until registration propagates server-side.
+                        # Back off progressively instead of burning every retry
+                        # within the same second (which always fails).
+                        self.last_error = f"MajorLogin HTTP 404: {body_txt}"
+                        time.sleep(1.5 * (att + 1))
+                        break
                     if resp.status_code != 200 or len(resp.content) < 40:
-                        self.last_error = f"MajorLogin HTTP {resp.status_code}: {resp.text[:100]}"
+                        self.last_error = f"MajorLogin HTTP {resp.status_code}: {body_txt}"
+                        time.sleep(0.8 * (att + 1))
                         break
                     if b"Protection Bypass" in resp.content or b"account banned" in resp.content.lower():
                         return None
@@ -800,6 +821,11 @@ class AccountGenerator:
         lang = Config.REGION_LANG.get(region.upper(), "en")
 
         for _attempt in range(3):
+            if _attempt:
+                # Give the server a breather before burning a fresh guest
+                # registration - an immediate re-register deepens the throttle
+                # and produces the same account_not_found loop again.
+                time.sleep(2.0)
             try:
                 password = custom_password or generate_password()
 
@@ -860,7 +886,9 @@ class AccountGenerator:
                         major_payload = mp
                         login_payload = lp
                         break
-                    time.sleep(0.01)
+                    # Newly registered accounts need a moment to propagate;
+                    # hammering MajorLogin instantly only wastes the attempt.
+                    time.sleep(1.2 * (_login_att + 1))
 
                 if not res_json:
                     if callback and api.last_error:
@@ -1054,23 +1082,24 @@ class AccountGenerator:
         mode_label = "Active" if active_mode else "Non-Active"
         _emit(f"Initializing DZ {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
-        def _worker(idx: int) -> Optional[Dict[str, Any]]:
+        def _worker(idx: int, label: Optional[int] = None) -> Optional[Dict[str, Any]]:
+            slot = label or idx
             if idx > 1:
                 # Stagger account starts so the whole per-account pipeline
                 # (register -> grant -> MajorRegister -> MajorLogin) never
                 # bursts onto the login hosts from 4 threads at once.
-                time.sleep((idx - 1) * 1.5)
+                time.sleep((idx - 1) * 2.5)
             for _w_att in range(3):
-                _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
+                _emit(f"[Account {slot}/{count}] Generating guest credentials ({prefix}_)...")
                 acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
                 if acc:
-                    _emit(f"[OK] [Account {idx}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
+                    _emit(f"[OK] [Account {slot}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
                     return acc
                 if _w_att < 2:
-                    backoff = 5.0 * (_w_att + 1)
-                    _emit(f"[WARN] [Account {idx}/{count}] Generation failed, retrying in {backoff:.0f}s...")
+                    backoff = 6.0 * (_w_att + 1)
+                    _emit(f"[WARN] [Account {slot}/{count}] Generation failed, retrying in {backoff:.0f}s...")
                     time.sleep(backoff)
-            _emit(f"[FAIL] [Account {idx}/{count}] Could not create account after 3 attempts (server busy / rate limit).")
+            _emit(f"[FAIL] [Account {slot}/{count}] Could not create account after 3 attempts (server busy / rate limit).")
             return None
 
         max_workers = min(max(1, count), 4)
@@ -1083,6 +1112,26 @@ class AccountGenerator:
                         results.append(acc)
                 except Exception:
                     pass
+
+        # Top-up pass: a squad must reach its full size whenever the server
+        # allows. Retry ONLY the missing slots in slower, smaller waves with
+        # long gaps so the 4th player never silently vanishes.
+        top_up_round = 0
+        while len(results) < count and top_up_round < 2:
+            top_up_round += 1
+            missing = count - len(results)
+            _emit(f"[TOP-UP] Squad incomplete ({len(results)}/{count}) - regenerating {missing} account(s) (round {top_up_round})...")
+            with ThreadPoolExecutor(max_workers=min(missing, 2)) as pool:
+                futures = [pool.submit(_worker, 50 + i + top_up_round * 10, label=i + 1) for i in range(missing)]
+                for fut in as_completed(futures):
+                    try:
+                        acc = fut.result()
+                        if acc:
+                            results.append(acc)
+                    except Exception:
+                        pass
+            if len(results) < count and top_up_round < 2:
+                time.sleep(8.0)
 
         _emit(f"Generated {len(results)}/{count} DZ accounts successfully.")
         return results
