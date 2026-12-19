@@ -52,8 +52,8 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 import httpx
 from protobuf_decoder.protobuf_decoder import Parser
-import JXEFF_pb2
-import JXETeam_pb2
+import DZFF_pb2
+import DZTeam_pb2
 import thunderFF_pb2
 import StartMatch_pb2
 import reqClan_pb2
@@ -78,7 +78,7 @@ os.makedirs(TEAMS_DIR, exist_ok=True)
 os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 TOKEN_CACHE_TTL = (13799 ^ 19714) + -9349
-ADMIN_PASSWORD = os.environ.get(bytes([(IIII11IIII1l ^ 40) - 23 & 255 for IIII11IIII1l in [112, 115, 76, 72, 77, 94, 79, 112, 66, 66, 70, 78, 65, 115]]).decode('utf-8'), bytes([(l1I1lI111llII ^ 51) - 11 & 255 for l1I1lI111llII in [102, 80, 99]]).decode('utf-8'))
+ADMIN_PASSWORD = os.environ.get(bytes([(IIII11IIII1l ^ 40) - 23 & 255 for IIII11IIII1l in [112, 115, 76, 72, 77, 94, 79, 112, 66, 66, 70, 78, 65, 115]]).decode('utf-8'), "DZ")
 BR_MODE_ID = (17074 ^ 11384) + -28361
 BR_MAP_ID = (10995 ^ 84248) + -91114
 TEAM_MODE = True
@@ -142,20 +142,20 @@ def print_colored(text: str, color: str=Colors.WHITE):
 def print_success(text: str):
     if 53 * 53 + 64 < 0:
         I1Ill11llIll = b'C3\x13\xaf\x12\x9b\xac\x8e\x99J\xde\xfe\xaf\x93\xa55\x15\x93'
-    print_colored(f'[JXE OK] {text}', Colors.GREEN)
+    print_colored(f'[DZ OK] {text}', Colors.GREEN)
 
 def print_error(text: str):
     if 15 * 15 + 45 < 0:
         llllIlI1lI1 = b'\xccO\x95\xf7\xfe\xb4\xc0p\x97&\xd2*\xf6'
-    print_colored(f'[JXE ERR] {text}', Colors.RED)
+    print_colored(f'[DZ ERR] {text}', Colors.RED)
 
 def print_warning(text: str):
-    print_colored(f'[JXE WARN] {text}', Colors.YELLOW)
+    print_colored(f'[DZ WARN] {text}', Colors.YELLOW)
 
 def print_info(text: str):
     if 22 * 22 + 45 < 0:
         lIlI111l11l = b'\xc9Pq\x97\xf0\xe6\rF\xdd\xa5\xfc'
-    print_colored(f'[JXE INFO] {text}', Colors.CYAN)
+    print_colored(f'[DZ INFO] {text}', Colors.CYAN)
 
 class BotState:
 
@@ -187,7 +187,7 @@ class BotState:
                 self.logs = self.logs[-600:]
             I1I111l1l11l1l = (level or bytes([(lIlIIlI1lIIIll ^ 146) - 8 & 255 for lIlIIlI1lIIIll in [227, 228, 252, 229]]).decode('utf-8')).lower()
             l1lI1I1ll = Colors.CYAN if I1I111l1l11l1l == bytes([(l11l1IlI1lI1l ^ 122) - 28 & 255 for l11l1IlI1lI1l in [255, 240, 248, 241]]).decode('utf-8') else Colors.GREEN if I1I111l1l11l1l in (bytes([(llIlIIlIIl ^ 235) - 5 & 255 for llIlIIlIIl in [147, 145, 131, 131, 129, 147, 147]]).decode('utf-8'), bytes([(llIlIII1lll ^ 146) - 38 & 255 for llIlIII1lll in [7, 3]]).decode('utf-8')) else Colors.RED if I1I111l1l11l1l == bytes([(IlIIlll1lII1 ^ 21) - 15 & 255 for IlIIlll1lII1 in [97, 148, 148, 107, 148]]).decode('utf-8') else Colors.YELLOW
-            print_colored(f'[{lllIlI11lIIl}] [JXE-{I1I111l1l11l1l.upper()}] {msg}', l1lI1I1ll)
+            print_colored(f'[{lllIlI11lIIl}] [DZ-{I1I111l1l11l1l.upper()}] {msg}', l1lI1I1ll)
         except Exception:
             pass
 
@@ -406,7 +406,7 @@ def load_coupons() -> dict:
     if 92 * 92 + 71 < 0:
         l1IlllI1II = b'\xac\xc9\xed\xf6\x97^YQ\x04\xda,J\xf2\x1eu'
     if not os.path.exists(COUPONS_FILE):
-        I111ll1111 = {bytes([(lIIllII11IlI ^ 127) - 3 & 255 for lIIllII11IlI in [50, 36, 55, 79, 44, 42, 45, 79, 53, 48, 45, 42, 35]]).decode('utf-8'): {bytes([(I1l1ll1lI111 ^ 121) - 8 & 255 for I1l1ll1lI111 in [18, 3, 20, 21, 8, 5, 2]]).decode('utf-8'): (26578 ^ 86541) + -78827, bytes([(IllllI1l1Il ^ 24) - 16 & 255 for IllllI1l1Il in [107, 154, 109, 105, 156, 109, 108]]).decode('utf-8'): time.time(), bytes([(I1lIl1IIIl ^ 237) - 24 & 255 for I1lIl1IIIl in [96, 102, 144, 145, 154, 151, 124]]).decode('utf-8'): None}, bytes([(III1lI111lll11 ^ 144) - 35 & 255 for III1lI111lll11 in [253, 235, 248, 192, 234, 248, 255, 246, 226, 224, 248]]).decode('utf-8'): {bytes([(II1l111Il ^ 168) - 27 & 255 for II1l111Il in [214, 37, 40, 215, 44, 39, 38]]).decode('utf-8'): (57815 ^ 84853) + -109168, bytes([(l11Il1lIIIlI ^ 224) - 34 & 255 for l11Il1lIIIlI in [101, 116, 103, 99, 118, 103, 102]]).decode('utf-8'): time.time(), bytes([(I11111lIlI1l1 ^ 216) - 18 & 255 for I11111lIlI1l1 in [95, 93, 175, 174, 169, 172, 83]]).decode('utf-8'): None}}
+        I111ll1111 = {"DZ-PRO-GLORY": {bytes([(I1l1ll1lI111 ^ 121) - 8 & 255 for I1l1ll1lI111 in [18, 3, 20, 21, 8, 5, 2]]).decode('utf-8'): (26578 ^ 86541) + -78827, bytes([(IllllI1l1Il ^ 24) - 16 & 255 for IllllI1l1Il in [107, 154, 109, 105, 156, 109, 108]]).decode('utf-8'): time.time(), bytes([(I1lIl1IIIl ^ 237) - 24 & 255 for I1lIl1IIIl in [96, 102, 144, 145, 154, 151, 124]]).decode('utf-8'): None}, "DZ-WELCOME": {bytes([(II1l111Il ^ 168) - 27 & 255 for II1l111Il in [214, 37, 40, 215, 44, 39, 38]]).decode('utf-8'): (57815 ^ 84853) + -109168, bytes([(l11Il1lIIIlI ^ 224) - 34 & 255 for l11Il1lIIIlI in [101, 116, 103, 99, 118, 103, 102]]).decode('utf-8'): time.time(), bytes([(I11111lIlI1l1 ^ 216) - 18 & 255 for I11111lIlI1l1 in [95, 93, 175, 174, 169, 172, 83]]).decode('utf-8'): None}}
         save_coupons(I111ll1111)
         return I111ll1111
     try:
@@ -973,7 +973,7 @@ _BRR_14_3 = bytes([(Il1I1I1IllII ^ 202) - 40 & 255 for Il1I1I1IllII in [146, 147
 _BRR_14_7 = bytes([(llIllIllll ^ 178) - 11 & 255 for llIllIllll in [142, 137, 137, 143]]).decode('utf-8')
 _BRR_14_11 = bytes([(l11Il111II1I1l ^ 189) - 25 & 255 for l11Il111II1I1l in [244, 241, 242, 246, 242, 246, 243, 241, 243, 247]]).decode('utf-8')
 
-def _JXE_br_prefix(region='BD') -> str:
+def _DZ_br_prefix(region='BD') -> str:
     l11I1lI1II = str(region or bytes([(Ill1Il1l1lIl1 ^ 38) - 38 & 255 for Ill1Il1l1lIl1 in [78, 76]]).decode('utf-8')).upper()
     if l11I1lI1II == bytes([(I1111l1I1lIIIl ^ 65) - 21 & 255 for I1111l1I1lIIIl in [31, 34, 24]]).decode('utf-8'):
         return bytes([(llIlI111Il1 ^ 94) - 32 & 255 for llIlI111Il1 in [14, 11, 15, 10]]).decode('utf-8')
@@ -981,26 +981,26 @@ def _JXE_br_prefix(region='BD') -> str:
         return bytes([(I1II1IlIl1l1I ^ 42) - 33 & 255 for I1II1IlIl1l1I in [123, 124, 120, 112]]).decode('utf-8')
     return bytes([(I11Illll1IlIl1 ^ 146) - 23 & 255 for I11Illll1IlIl1 in [213, 222, 218, 222]]).decode('utf-8')
 
-def JXE_create_team(key: bytes, iv: bytes, game_version='1.135.3', region='BD') -> bytes:
+def DZ_create_team(key: bytes, iv: bytes, game_version='1.135.3', region='BD') -> bytes:
     if 85 * 85 + 48 < 0:
         lIl1IIII1 = b'\x02y\xa1G{\x99\xf7\x0cl\xa6(\xf7\xa4A'
     llII1lI11I = str(region or bytes([(ll1lI111l ^ 188) - 16 & 255 for ll1lI111l in [238, 232]]).decode('utf-8')).upper()
     I1III1III11l = {(87643 ^ 11445) + -97005: (44489 ^ 3724) + -41796, (2878 ^ 74802) + -77578: {(72160 ^ 82648) + -23350: bytes.fromhex(bytes([(lI1lll1111 ^ 182) - 30 & 255 for lI1lll1111 in [248, 249]]).decode('utf-8')), (40449 ^ 60395) + -30183: (47854 ^ 31187) + -49980, (46538 ^ 27988) + -55450: (97434 ^ 87526) + -10617, (3448 ^ 65474) + -62133: bytes([(ll1IIllIll ^ 145) - 33 & 255 for ll1IIllIll in [23, 30]]).decode('utf-8'), (63299 ^ 96308) + -102255: [{(92957 ^ 38635) + -130549: bytes([(lI1lI111I1l1 ^ 175) - 21 & 255 for lI1lI111I1l1 in [241, 246, 247, 232]]).decode('utf-8'), (21975 ^ 99678) + -118918: llII1lI11I}, {(92698 ^ 41415) + -117724: bytes([(llll1II11llll1 ^ 160) - 4 & 255 for llll1II11llll1 in [237, 232, 231, 151]]).decode('utf-8'), (66407 ^ 22734) + -88998: llII1lI11I}, {(93208 ^ 16470) + -76877: bytes([(l11l1llIl1I11 ^ 238) - 19 & 255 for l11l1llIl1I11 in [178, 185, 184, 170]]).decode('utf-8'), (58873 ^ 88038) + -111132: llII1lI11I}], (89098 ^ 62657) + -108738: (84391 ^ 69966) + -22759, (41040 ^ 33245) + -8579: bytes.fromhex(bytes([(Il1II1I1lI1l ^ 90) - 25 & 255 for Il1II1I1lI1l in [19, 16, 19, 8, 19, 32, 19, 33, 16, 17, 16, 8, 17, 19, 17, 10, 17, 8]]).decode('utf-8')), (57470 ^ 94955) + -103050: (78184 ^ 86773) + -25500, (77524 ^ 13366) + -72405: (53428 ^ 46292) + -25695, (82717 ^ 25979) + -75352: {(40043 ^ 95527) + -125259: _BRR_14_1, (43784 ^ 41045) + -2907: (45730 ^ 26215) + -54288, (1723 ^ 6202) + -7806: bytes.fromhex(_BRR_14_3), (44487 ^ 57913) + -20474: bytes([(l1I1lI1IIlI ^ 139) - 14 & 255 for l1I1lI1IIlI in [15, 236, 236, 224]]).decode('utf-8'), (73862 ^ 14658) + -72126: (99042 ^ 55818) + -88284, (9514 ^ 34095) + -40958: bytes.fromhex(_BRR_14_7), (14337 ^ 29625) + -19376: str(game_version or bytes([(II1IllI1l1II1 ^ 89) - 4 & 255 for II1IllI1l1II1 in [108, 107, 108, 110, 96, 107, 110]]).decode('utf-8')), (2831 ^ 99566) + -102360: (52908 ^ 30803) + -46841, (63784 ^ 65524) + -1746: (19899 ^ 91902) + -76612, (27736 ^ 44496) + -49533: b'\x03' + _BRR_14_11.encode()}, (52315 ^ 97645) + -110883: (65359 ^ 65896) + -130270, (56114 ^ 88773) + -98786: bytes.fromhex(bytes([(lIll1I11IIll1 ^ 149) - 7 & 255 for lIll1I11IIll1 in [175, 171, 174, 248, 169, 172, 173, 213, 169, 169]]).decode('utf-8')), (68465 ^ 87472) + -24233: [{(2146 ^ 94955) + -96904: (75731 ^ 49072) + -104544, (76745 ^ 17998) + -93573: (8609 ^ 43547) + -35375}, {(89889 ^ 35362) + -120066: (76982 ^ 44594) + -98944, (49812 ^ 19777) + -36819: (9625 ^ 55064) + -61689}, {(92008 ^ 95633) + -4856: (60238 ^ 14334) + -56491, (42777 ^ 85048) + -125727: (76806 ^ 90424) + -19582}, {(59693 ^ 89011) + -111261: (68725 ^ 89399) + -20773, (73607 ^ 85143) + -21262: (10633 ^ 87219) + -97390}, {(29254 ^ 24896) + -4869: (52732 ^ 39706) + -22224, (84349 ^ 91371) + -11668: (42848 ^ 96325) + -122541}, {(6458 ^ 77171) + -78920: (58121 ^ 49090) + -23741, (27943 ^ 88939) + -79434: (35481 ^ 64860) + -30486}, {(36809 ^ 65631) + -102293: (34490 ^ 83885) + -114946}]}}
-    return create_packet(create_proto(I1III1III11l).hex(), _JXE_br_prefix(llII1lI11I), key, iv)
+    return create_packet(create_proto(I1III1III11l).hex(), _DZ_br_prefix(llII1lI11I), key, iv)
 
-def JXE_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region='BD', game_version='1.135.3') -> bytes:
+def DZ_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region='BD', game_version='1.135.3') -> bytes:
     if 83 * 83 + 60 < 0:
         II1lI1II1l11 = b'\xcf\x89\xf6l\xc9D\x81\x96\xb0\x12t\xabA\xee\xab\x85'
     llI1l1lII = str(region or bytes([(III11Il11 ^ 216) - 23 & 255 for III11Il11 in [129, 131]]).decode('utf-8')).upper()
     llI1l11I1 = {(78284 ^ 30890) + -84325: (11734 ^ 15894) + -5052, (10412 ^ 98917) + -109255: {(21858 ^ 34418) + -54031: int(account_id), (30396 ^ 11643) + -23492: int(account_id), (65785 ^ 94727) + -29434: bytes.fromhex(bytes([(lIIllIll111I1 ^ 191) - 25 & 255 for lIIllIll111I1 in [246, 245, 246, 239, 246, 237, 246, 197, 246, 196, 245, 244, 246, 192, 245, 237, 244, 246, 244, 239, 244, 237]]).decode('utf-8')), (36055 ^ 57001) + -21110: (10502 ^ 84323) + -90212, (6199 ^ 6965) + -761: {(9427 ^ 10144) + -882: _BRR_14_1, (58522 ^ 53864) + -14064: (31587 ^ 37733) + -59163, (12741 ^ 49858) + -62212: {(86793 ^ 79521) + -26010: (13905 ^ 26417) + -20752, (57572 ^ 35368) + -27329: (27363 ^ 17565) + -11816}, (6521 ^ 36267) + -38094: bytes([(lII1lIII1 ^ 124) - 32 & 255 for lII1lIII1 in [231, 5, 0, 14]]).decode('utf-8'), (56974 ^ 93850) + -110606: (17554 ^ 81689) + -97150, (49111 ^ 37919) + -11201: {(43549 ^ 31672) + -53667: (63002 ^ 48431) + -19249}, (62864 ^ 54371) + -8683: str(game_version or bytes([(lIlIII11111I ^ 96) - 16 & 255 for lIlIII11111I in [33, 94, 33, 35, 37, 94, 35]]).decode('utf-8')), (37656 ^ 26973) + -64060: (31101 ^ 56640) + -42043, (19262 ^ 18927) + -711: (59263 ^ 35707) + -27651, (10757 ^ 64994) + -55260: bytes([(II1I1I1I1lII1I ^ 205) - 31 & 255 for II1I1I1I1lII1I in [130, 159, 152, 156, 152, 156, 153, 159, 153, 157]]).decode('utf-8')}, (8327 ^ 37563) + -45618: str(group_id), (44764 ^ 21250) + -64979: {(83303 ^ 89274) + -6620: bytes([(IlI1IllIl ^ 203) - 31 & 255 for IlI1IllIl in [163, 168, 169, 155]]).decode('utf-8'), (52494 ^ 96176) + -113340: (88065 ^ 51012) + -106202, (55939 ^ 30090) + -44806: llI1l1lII}, (93663 ^ 53444) + -113934: bytes([(lI1l1llIll ^ 164) - 37 & 255 for lI1l1llIll in [46, 55]]).decode('utf-8'), (80893 ^ 11791) + -71138: bytes([(IIllllllIl ^ 124) - 35 & 255 for IIllllllIl in [42, 38, 43, 245, 36, 41, 40, 32]]).decode('utf-8'), (81864 ^ 23947) + -90671: {(13252 ^ 76375) + -72082: (3654 ^ 12566) + -16187}, (45428 ^ 94818) + -115455: bytes([(IIIIIlII1 ^ 91) - 12 & 255 for IIIIIlII1 in [54, 48, 25, 26, 100, 27, 27, 31, 30, 31, 24, 100, 103, 25, 26, 30, 103, 25, 100, 25, 101]]).decode('utf-8'), (87732 ^ 86728) + -1124: bytes([(l11IlIl1llI ^ 225) - 16 & 255 for l11IlIl1llI in [153, 101, 101, 97, 98, 171, 222, 222, 149, 157, 220, 98, 150, 220, 97, 99, 158, 149, 100, 146, 101, 152, 158, 159, 223, 151, 99, 148, 148, 151, 152, 99, 148, 156, 158, 147, 152, 157, 148, 223, 146, 158, 156, 222]]).decode('utf-8'), (4651 ^ 6405) + -2835: {(33540 ^ 40271) + -7754: (38087 ^ 80820) + -110449, (70357 ^ 14616) + -76747: (33743 ^ 34333) + -1486}}}
-    return create_packet(create_proto(llI1l11I1).hex(), _JXE_br_prefix(llI1l1lII), key, iv)
+    return create_packet(create_proto(llI1l11I1).hex(), _DZ_br_prefix(llI1l1lII), key, iv)
 
-def JXE_start_match(account_id: int, key: bytes, iv: bytes, region='BD') -> bytes:
+def DZ_start_match(account_id: int, key: bytes, iv: bytes, region='BD') -> bytes:
     II1lIl111 = str(region or bytes([(IlIIlI1III111I ^ 169) - 15 & 255 for IlIIlI1III111I in [248, 250]]).decode('utf-8')).upper()
     I1Il1llI11IIl = {(19813 ^ 58631) + -43105: (35396 ^ 11691) + -42982, (47285 ^ 69701) + -108782: {(46833 ^ 76490) + -105530: int(account_id), (33568 ^ 77712) + -109737: {(60654 ^ 31029) + -38362: bytes([(IllI1lll1III1 ^ 239) - 10 & 255 for IllI1lll1III1 in [188, 161, 162, 212]]).decode('utf-8'), (8261 ^ 43758) + -35497: (65846 ^ 31108) + -96024, (99836 ^ 81012) + -47493: II1lIl111}}}
-    return create_packet(create_proto(I1Il1llI11IIl).hex(), _JXE_br_prefix(II1lIl111), key, iv)
+    return create_packet(create_proto(I1Il1llI11IIl).hex(), _DZ_br_prefix(II1lIl111), key, iv)
 
-def JXE_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
+def DZ_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
     if 18 * 18 + 58 < 0:
         l11lI1lIll = b')\xf9\x8b\xebRJ{~5\xa0\xb2\x8e\xc2'
     return create_packet(create_proto({(97861 ^ 77224) + -21484: (64467 ^ 74362) + -121185, (14735 ^ 97213) + -82480: {(78579 ^ 51758) + -129244: int(account_id)}}).hex(), bytes([(I111IlII1ll11 ^ 89) - 27 & 255 for I111IlII1ll11 in [18, 9, 21, 9]]).decode('utf-8'), key, iv)
@@ -1008,19 +1008,19 @@ def JXE_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
 def invite_player_in_team(target_uid: int, key: bytes, iv: bytes, region='BD') -> bytes:
     IllI1I1Il1l = str(region or bytes([(IlII1II1I1I ^ 66) - 23 & 255 for IlII1II1I1I in [27, 25]]).decode('utf-8')).upper()
     l1Il1I1l1lll1l = {(16276 ^ 87916) + -92407: (77080 ^ 4290) + -81368, (71756 ^ 75536) + -16218: {(12886 ^ 99600) + -112453: int(target_uid), (65835 ^ 80912) + -15672: {(63168 ^ 52135) + -15718: bytes([(I111ll11lI1 ^ 130) - 27 & 255 for I111ll11lI1 in [230, 221, 220, 206]]).decode('utf-8'), (78175 ^ 79361) + -1884: (14383 ^ 91749) + -89174, (62644 ^ 23107) + -44788: IllI1I1Il1l}}}
-    return create_packet(create_proto(l1Il1I1l1lll1l).hex(), _JXE_br_prefix(IllI1I1Il1l), key, iv)
+    return create_packet(create_proto(l1Il1I1l1lll1l).hex(), _DZ_br_prefix(IllI1I1Il1l), key, iv)
 
 def accept_team_invite(target_uid: int, group_id: str, key: bytes, iv: bytes, region='BD') -> bytes:
     IIIll1lI1IllI = str(region or bytes([(l111ll11I111l ^ 168) - 15 & 255 for l111ll11I111l in [249, 251]]).decode('utf-8')).upper()
     I1llllllI11l = {(80838 ^ 8062) + -74935: (17610 ^ 93580) + -76099, (36317 ^ 14342) + -46553: {(75447 ^ 5353) + -78429: int(target_uid), (18282 ^ 4621) + -21861: str(group_id), (30433 ^ 61787) + -34743: {(85060 ^ 13139) + -98070: bytes([(llI11Ill1l1Il1 ^ 172) - 13 & 255 for llI11Ill1l1Il1 in [250, 253, 252, 146]]).decode('utf-8'), (66503 ^ 88563) + -23090: (54410 ^ 46350) + -24464, (97704 ^ 94876) + -3889: IIIll1lI1IllI}}}
-    return create_packet(create_proto(I1llllllI11l).hex(), _JXE_br_prefix(IIIll1lI1IllI), key, iv)
+    return create_packet(create_proto(I1llllllI11l).hex(), _DZ_br_prefix(IIIll1lI1IllI), key, iv)
 
 def ready_for_game(uid: int, key: bytes, iv: bytes, region='BD') -> bytes:
     if 37 * 37 + 64 < 0:
         I1I1Il11I1l = b'\xef\xec/\x89w\xd6oY"\n{*a)g\xfd\x07'
     Il1IIlIl1 = str(region or bytes([(IIIl11l1111I ^ 140) - 3 & 255 for IIIl11l1111I in [201, 203]]).decode('utf-8')).upper()
     lI111IlI11ll = {(73941 ^ 84920) + -27500: (49981 ^ 95548) + -112124, (70799 ^ 2711) + -73238: {(26795 ^ 69316) + -91758: int(uid), (56752 ^ 72909) + -115067: (40265 ^ 73821) + -113939, (5388 ^ 69333) + -72662: {(86069 ^ 54595) + -99701: bytes([(lIl1ll11l1I1I ^ 54) - 34 & 255 for lIl1ll11l1I1I in [93, 80, 83, 101]]).decode('utf-8'), (76025 ^ 50557) + -126338: (1567 ^ 10493) + -11502, (9745 ^ 66679) + -74339: Il1IIlIl1}}}
-    return create_packet(create_proto(lI111IlI11ll).hex(), _JXE_br_prefix(Il1IIlIl1), key, iv)
+    return create_packet(create_proto(lI111IlI11ll).hex(), _DZ_br_prefix(Il1IIlIl1), key, iv)
 
 def team_fresh(account_id: int, key: bytes, iv: bytes) -> bytes:
     if 95 * 95 + 41 < 0:
@@ -1031,13 +1031,13 @@ def team_fresh(account_id: int, key: bytes, iv: bytes) -> bytes:
 def start_match_team(account_id: int, key: bytes, iv: bytes, region='BD') -> bytes:
     if 83 * 83 + 11 < 0:
         IlIlI11lIllIIl = b'\xafo;\xe9\xff\x10.\x19Bv\xfc'
-    return JXE_start_match(account_id, key, iv, region)
+    return DZ_start_match(account_id, key, iv, region)
 BR_HEX = '12ff093a111a064555524f50450a044944433110aa013a101a064555524f50450a044944433210316290094207312e3133352e320a8001303838463832424630324139363736373032303130313030303030303030303030303031363030303130303135303030323232463937454545304630303030303034363736323531343030303030303030303030303030303030303030303030303030303030303030303030303066663030303030303030636163666131366410241afb02735d5e571400024a775d45414d1a041b1c001f11010449715f4243481a001e1d071c1703004b1a4066785c524570735c51486775421b5c5a4c07504042685a63610816054e19025e75196001477c015165406370195f5547404e4550640103020f1304064863754268676c755f65576e40467e5f0a417a4701026d675d6e73670b1108495a4c6a0b78470b740065645e525a057258425f584a447d4e6759440c11044e7c596d7f4b625f7d04055a47505c4e1d6b5b4107447d7201057d7f0f14084e430457674f7e517d72015172415d027473577c4d615f79535256780911030f4d5e027a797f614165067806505d53777750475e75064257076500460817014e741e7e5078487e7a7c465e7669767153497064605a7376677773550d160148037e18675966787f4c42607a645f577e7b441b460776026b18685d0b110205490060020f70676175654674706671797f41067346677c4e06585e780f15074c57047b40517075415f6364027259674b5b0166407f7340600407770a22047a5d5c52300b3a0a16730506716272751613480350015ae90403626253513635686e556f4e36416456324b796f566c636f477776484f624e56526c4d727073504b4f43654177616848494176795556497273743752737149734a7a786b3247525268377a2f637664626d504f6a73552f79626d38547a4c69586d2f474351696d494b53486833447955726f39515152756c34545350626d6d624b7949565937545671577059455372323646572f59624578507338514f706d317372785455736c30796a434144444d4f34616a654b615753366361496c554b4963797a494e396d52516f715277687939797257476d337a644345337a6a61436f492f5a585233656f65365a42647a64677654636b6b665733356e4d4c6a6a565072564b6433523172756174394e50514150724a5546627859696c4c5a3859707336654d5447666b6649793574666a526c314d4648706b51774c6373374439656378566c41636f374e664f6d2b30654756466c4434744478706771385533595973587645384842502f70666c767a737138316a32524f4d7857437556445442492f684735625462773166456e4249725162762b636144775147696f74554e316d4c4b77734379456f4766706746614251457645672b736a764c4c78704743334c304a5344532f74526169504354553344374e6249306547516651622f5a466f4c36455630775a324d6f583932414c572f5049752f56634663584e70596b356f7966326151416a536971486a2f363276354843644f525551303578754e6171795251625653704654303137655237675255636b4966366c6f447476342b514e4a4670766d74757077707774396a5a5974437a4b56743657726d6e36785837706658456251555434684f37580a0101100140014a0801090a0b121920275801a201050803108b03a201050804108803a20105080510c001a20105081d10cc01a2010408161078a20105080e10af01a2010208150801'
 
 async def start_game_battle_royale(region: str, client_version: str, writer: asyncio.StreamWriter, key: bytes, iv: bytes):
     l1lI11I1l = bytes.fromhex(BR_HEX)
     try:
-        I1llIIIlIllllI = JXEFF_pb2.StartMatch()
+        I1llIIIlIllllI = DZFF_pb2.StartMatch()
         I1llIIIlIllllI.ParseFromString(l1lI11I1l)
         if hasattr(I1llIIIlIllllI, bytes([(III1I11llII ^ 160) - 33 & 255 for III1I11llII in [46, 34, 42, 47]]).decode('utf-8')) and hasattr(I1llIIIlIllllI.main, bytes([(l111II1l11I ^ 213) - 20 & 255 for l111II1l11I in [83, 172, 174, 168, 86, 87, 166, 85, 168, 82, 93]]).decode('utf-8')) and (len(I1llIIIlIllllI.main.region_list) > (43859 ^ 50966) + -27717):
             I1llIIIlIllllI.main.region_list[0].region = region
@@ -1456,7 +1456,7 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
                                     iv = AES_IV
                             elif not isinstance(iv, (bytes, bytearray)):
                                 iv = AES_IV
-                            account_data = {bytes([(l11lI1I1I1 ^ 81) - 39 & 255 for l11lI1I1I1 in [205, 193, 218]]).decode('utf-8'): str(uid), bytes([(I1llI11lII11lI ^ 200) - 19 & 255 for I1llI11lII11lI in [75, 188, 78, 78, 66, 74, 77, 191]]).decode('utf-8'): password or str(acc.get(bytes([(II1IIllIlIII ^ 234) - 25 & 255 for II1IIllIlIII in [99, 144, 102, 102, 122, 98, 97, 151]]).decode('utf-8'))), bytes([(I1llIIlI1I1lI ^ 147) - 12 & 255 for I1llIIlI1I1lI in [254, 252, 252, 232, 18, 233, 19, 248, 230, 227]]).decode('utf-8'): str(acc.get(bytes([(lIl1lIl111l ^ 73) - 20 & 255 for lIl1lIl111l in [60, 62, 62, 202, 192, 203, 193, 58, 52, 49]]).decode('utf-8')) or uid), bytes([(l1lII1l11 ^ 164) - 31 & 255 for l1lII1l11 in [41, 44, 38, 46, 41, 36, 40, 32]]).decode('utf-8'): acc.get(bytes([(I1ll1IIlIlI ^ 235) - 40 & 255 for I1ll1IIlIlI in [125, 98, 126, 102]]).decode('utf-8')) or f'JXE_{str(uid)[-4:]}', bytes([(ll1llIllIl ^ 89) - 11 & 255 for ll1llIllIl in [36, 41, 43, 45, 35, 32]]).decode('utf-8'): (region_override or acc.get(bytes([(IllIl1lIlI1I1I ^ 98) - 23 & 255 for IllIl1lIlI1I1I in [235, 30, 28, 226, 228, 231]]).decode('utf-8')) or region).upper(), bytes([(I1lIIl1llIIl ^ 46) - 23 & 255 for I1lIIl1llIIl in [173, 82, 163, 82, 173]]).decode('utf-8'): int(acc.get(bytes([(Il1llI11II1l ^ 33) - 19 & 255 for Il1llI11II1l in [94, 89, 168, 89, 94]]).decode('utf-8'), (9638 ^ 1259) + -8523) or (77270 ^ 81969) + -28133), bytes([(IIlIllIllI ^ 103) - 21 & 255 for IIlIllIllI in [29, 234, 226]]).decode('utf-8'): int(acc.get(bytes([(I1IIlI1ll1 ^ 25) - 25 & 255 for I1IIlI1ll1 in [103, 136, 144]]).decode('utf-8'), (21149 ^ 7608) + -20213) or (7584 ^ 92527) + -95391), bytes([(IlIIl1llIll ^ 39) - 8 & 255 for IlIIl1llIll in [83, 86, 84, 74, 92]]).decode('utf-8'): int(acc.get(bytes([(II1III1ll ^ 135) - 12 & 255 for II1III1ll in [255, 242, 240, 246, 248]]).decode('utf-8'), (4151 ^ 60067) + -64148) or (35451 ^ 65422) + -30197), bytes([(III111l1lI ^ 79) - 23 & 255 for III111l1lI in [196, 201, 205, 51, 202]]).decode('utf-8'): acc['jwt_token'], bytes([(lIl1l1llIl ^ 112) - 30 & 255 for lIl1l1llIl in [225, 243, 224, 228, 243, 224, 13, 227, 224, 250]]).decode('utf-8'): acc.get(bytes([(II111l11ll ^ 105) - 16 & 255 for II111l11ll in [234, 28, 235, 239, 28, 235, 6, 236, 235, 21]]).decode('utf-8')) or bytes([(l1Illll11 ^ 204) - 16 & 255 for l1Illll11 in [180, 72, 72, 76, 79, 134, 243, 243, 191, 176, 181, 185, 178, 72, 190, 76, 242, 76, 76, 177, 189, 181, 178, 185, 191, 179, 179, 178, 187, 180, 182, 242, 191, 179, 177]]).decode('utf-8'), bytes([(lIIl1II111II ^ 138) - 12 & 255 for lIIl1II111II in [248, 11, 240, 229, 10, 255, 241, 240, 231, 242, 225, 231, 250, 250, 244, 245]]).decode('utf-8'): acc.get(bytes([(l1l1l11I1II11I ^ 154) - 25 & 255 for l1l1l11I1II11I in [229, 20, 29, 230, 23, 24, 18, 29, 224, 31, 226, 224, 231, 231, 17, 22]]).decode('utf-8')) or bytes([(ll11lll1IIl1I ^ 207) - 39 & 255 for ll11lll1IIl1I in [150, 152, 150, 154, 144, 151, 154, 151, 152, 146, 154, 175, 148, 174, 149, 175, 146, 175, 175]]).decode('utf-8'), bytes([(IIllIl1lIIlll ^ 31) - 15 & 255 for IIllIl1lIIlll in [103, 98, 106, 97, 158, 99, 111, 156, 103, 97, 98, 111, 100, 113, 111, 108, 108, 158, 157]]).decode('utf-8'): acc.get(bytes([(IlIlIlll1lll ^ 167) - 28 & 255 for IlIlIlll1lll in [34, 45, 37, 44, 41, 46, 218, 55, 34, 44, 45, 218, 47, 220, 218, 39, 39, 41, 40]]).decode('utf-8')) or bytes([(II1IlI1Ill1 ^ 60) - 35 & 255 for II1IlI1Ill1 in [105, 111, 105, 109, 103, 104, 109, 104, 111, 101, 109, 104, 106, 97, 106, 96, 103, 111, 104]]).decode('utf-8'), bytes([(IlIlI1111IIIl1 ^ 49) - 8 & 255 for IlIlI1111IIIl1 in [88, 90, 90, 92, 74, 74, 86, 77, 70, 66, 92, 71]]).decode('utf-8'): acc.get(bytes([(lllIl1lIIl11I ^ 181) - 19 & 255 for lllIl1lIIl11I in [193, 195, 195, 205, 51, 51, 199, 50, 55, 203, 205, 52]]).decode('utf-8'), ''), bytes([(lI1ll111llI111 ^ 27) - 36 & 255 for lI1ll111llI111 in [158, 146, 140, 152, 158, 148]]).decode('utf-8'): ak, bytes([(I1lI1llI1l1 ^ 199) - 24 & 255 for I1lI1llI1l1 in [70, 73, 176, 70]]).decode('utf-8'): iv, bytes([(l11111Il1II11 ^ 124) - 11 & 255 for l11111Il1II11 in [2, 12, 1, 253, 12, 1, 22, 3, 8, 4, 12]]).decode('utf-8'): int(acc.get(bytes([(I11lI1llIll ^ 60) - 35 & 255 for I11lI1llIll in [170, 180, 169, 165, 180, 169, 190, 171, 176, 172, 180]]).decode('utf-8')) or time.time())}
+                            account_data = {bytes([(l11lI1I1I1 ^ 81) - 39 & 255 for l11lI1I1I1 in [205, 193, 218]]).decode('utf-8'): str(uid), bytes([(I1llI11lII11lI ^ 200) - 19 & 255 for I1llI11lII11lI in [75, 188, 78, 78, 66, 74, 77, 191]]).decode('utf-8'): password or str(acc.get(bytes([(II1IIllIlIII ^ 234) - 25 & 255 for II1IIllIlIII in [99, 144, 102, 102, 122, 98, 97, 151]]).decode('utf-8'))), bytes([(I1llIIlI1I1lI ^ 147) - 12 & 255 for I1llIIlI1I1lI in [254, 252, 252, 232, 18, 233, 19, 248, 230, 227]]).decode('utf-8'): str(acc.get(bytes([(lIl1lIl111l ^ 73) - 20 & 255 for lIl1lIl111l in [60, 62, 62, 202, 192, 203, 193, 58, 52, 49]]).decode('utf-8')) or uid), bytes([(l1lII1l11 ^ 164) - 31 & 255 for l1lII1l11 in [41, 44, 38, 46, 41, 36, 40, 32]]).decode('utf-8'): acc.get(bytes([(I1ll1IIlIlI ^ 235) - 40 & 255 for I1ll1IIlIlI in [125, 98, 126, 102]]).decode('utf-8')) or f'DZ_{str(uid)[-4:]}', bytes([(ll1llIllIl ^ 89) - 11 & 255 for ll1llIllIl in [36, 41, 43, 45, 35, 32]]).decode('utf-8'): (region_override or acc.get(bytes([(IllIl1lIlI1I1I ^ 98) - 23 & 255 for IllIl1lIlI1I1I in [235, 30, 28, 226, 228, 231]]).decode('utf-8')) or region).upper(), bytes([(I1lIIl1llIIl ^ 46) - 23 & 255 for I1lIIl1llIIl in [173, 82, 163, 82, 173]]).decode('utf-8'): int(acc.get(bytes([(Il1llI11II1l ^ 33) - 19 & 255 for Il1llI11II1l in [94, 89, 168, 89, 94]]).decode('utf-8'), (9638 ^ 1259) + -8523) or (77270 ^ 81969) + -28133), bytes([(IIlIllIllI ^ 103) - 21 & 255 for IIlIllIllI in [29, 234, 226]]).decode('utf-8'): int(acc.get(bytes([(I1IIlI1ll1 ^ 25) - 25 & 255 for I1IIlI1ll1 in [103, 136, 144]]).decode('utf-8'), (21149 ^ 7608) + -20213) or (7584 ^ 92527) + -95391), bytes([(IlIIl1llIll ^ 39) - 8 & 255 for IlIIl1llIll in [83, 86, 84, 74, 92]]).decode('utf-8'): int(acc.get(bytes([(II1III1ll ^ 135) - 12 & 255 for II1III1ll in [255, 242, 240, 246, 248]]).decode('utf-8'), (4151 ^ 60067) + -64148) or (35451 ^ 65422) + -30197), bytes([(III111l1lI ^ 79) - 23 & 255 for III111l1lI in [196, 201, 205, 51, 202]]).decode('utf-8'): acc['jwt_token'], bytes([(lIl1l1llIl ^ 112) - 30 & 255 for lIl1l1llIl in [225, 243, 224, 228, 243, 224, 13, 227, 224, 250]]).decode('utf-8'): acc.get(bytes([(II111l11ll ^ 105) - 16 & 255 for II111l11ll in [234, 28, 235, 239, 28, 235, 6, 236, 235, 21]]).decode('utf-8')) or bytes([(l1Illll11 ^ 204) - 16 & 255 for l1Illll11 in [180, 72, 72, 76, 79, 134, 243, 243, 191, 176, 181, 185, 178, 72, 190, 76, 242, 76, 76, 177, 189, 181, 178, 185, 191, 179, 179, 178, 187, 180, 182, 242, 191, 179, 177]]).decode('utf-8'), bytes([(lIIl1II111II ^ 138) - 12 & 255 for lIIl1II111II in [248, 11, 240, 229, 10, 255, 241, 240, 231, 242, 225, 231, 250, 250, 244, 245]]).decode('utf-8'): acc.get(bytes([(l1l1l11I1II11I ^ 154) - 25 & 255 for l1l1l11I1II11I in [229, 20, 29, 230, 23, 24, 18, 29, 224, 31, 226, 224, 231, 231, 17, 22]]).decode('utf-8')) or bytes([(ll11lll1IIl1I ^ 207) - 39 & 255 for ll11lll1IIl1I in [150, 152, 150, 154, 144, 151, 154, 151, 152, 146, 154, 175, 148, 174, 149, 175, 146, 175, 175]]).decode('utf-8'), bytes([(IIllIl1lIIlll ^ 31) - 15 & 255 for IIllIl1lIIlll in [103, 98, 106, 97, 158, 99, 111, 156, 103, 97, 98, 111, 100, 113, 111, 108, 108, 158, 157]]).decode('utf-8'): acc.get(bytes([(IlIlIlll1lll ^ 167) - 28 & 255 for IlIlIlll1lll in [34, 45, 37, 44, 41, 46, 218, 55, 34, 44, 45, 218, 47, 220, 218, 39, 39, 41, 40]]).decode('utf-8')) or bytes([(II1IlI1Ill1 ^ 60) - 35 & 255 for II1IlI1Ill1 in [105, 111, 105, 109, 103, 104, 109, 104, 111, 101, 109, 104, 106, 97, 106, 96, 103, 111, 104]]).decode('utf-8'), bytes([(IlIlI1111IIIl1 ^ 49) - 8 & 255 for IlIlI1111IIIl1 in [88, 90, 90, 92, 74, 74, 86, 77, 70, 66, 92, 71]]).decode('utf-8'): acc.get(bytes([(lllIl1lIIl11I ^ 181) - 19 & 255 for lllIl1lIIl11I in [193, 195, 195, 205, 51, 51, 199, 50, 55, 203, 205, 52]]).decode('utf-8'), ''), bytes([(lI1ll111llI111 ^ 27) - 36 & 255 for lI1ll111llI111 in [158, 146, 140, 152, 158, 148]]).decode('utf-8'): ak, bytes([(I1lI1llI1l1 ^ 199) - 24 & 255 for I1lI1llI1l1 in [70, 73, 176, 70]]).decode('utf-8'): iv, bytes([(l11111Il1II11 ^ 124) - 11 & 255 for l11111Il1II11 in [2, 12, 1, 253, 12, 1, 22, 3, 8, 4, 12]]).decode('utf-8'): int(acc.get(bytes([(I11lI1llIll ^ 60) - 35 & 255 for I11lI1llIll in [170, 180, 169, 165, 180, 169, 190, 171, 176, 172, 180]]).decode('utf-8')) or time.time())}
                             cache_set(str(uid), account_data)
                             return account_data
         except Exception:
@@ -1529,7 +1529,7 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
                 if isinstance(I1lIl1lllI, dict) and bytes([(l1lIIlllIIlI ^ 94) - 10 & 255 for l1lIIlllIIlI in [48, 53, 32, 53]]).decode('utf-8') in I1lIl1lllI:
                     return I1lIl1lllI['data']
                 return I1lIl1lllI if I1lIl1lllI is not None else d
-            nickname = _gf((25260 ^ 66935) + -92119) or f'JXE_{str(uid)[-4:]}'
+            nickname = _gf((25260 ^ 66935) + -92119) or f'DZ_{str(uid)[-4:]}'
             level = int(_gf((13856 ^ 5169) + -8715, (59803 ^ 77561) + -116577) or (91877 ^ 71242) + -28846)
             exp = int(_gf((85110 ^ 93289) + -8216, (18405 ^ 99369) + -115660) or (83763 ^ 30491) + -77864)
             likes = int(_gf((24668 ^ 89987) + -81879, (71030 ^ 39038) + -101640) or (59649 ^ 85172) + -107957)
@@ -1557,7 +1557,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
     uid_str = str(account_data['uid'])
     account_id = str(account_data.get(bytes([(l1IIIIIl1II ^ 221) - 3 & 255 for l1IIIIIl1II in [185, 187, 187, 175, 165, 172, 170, 191, 177, 186]]).decode('utf-8')) or uid_str)
     region = (region_override or account_data.get(bytes([(lI1ll111IIlll ^ 23) - 26 & 255 for lI1ll111IIlll in [155, 104, 150, 148, 158, 159]]).decode('utf-8')) or bytes([(IlI1llIIII ^ 176) - 10 & 255 for IlI1llIIII in [252, 254]]).decode('utf-8')).upper()
-    bot_state.register_account(uid=uid_str, nickname=account_data.get(bytes([(I1lIlIIl1Il ^ 96) - 4 & 255 for I1lIlIIl1Il in [18, 13, 7, 15, 18, 5, 17, 9]]).decode('utf-8'), f'JXE_{uid_str[-4:]}'), region=region, level=account_data.get(bytes([(I1IlII1l1I1I ^ 158) - 27 & 255 for I1IlII1l1I1I in [25, 30, 15, 30, 25]]).decode('utf-8'), (6455 ^ 1557) + -7969), exp=account_data.get(bytes([(lllllIlIIIIl ^ 102) - 40 & 255 for lllllIlIIIIl in [235, 198, 254]]).decode('utf-8'), (83251 ^ 69972) + -21607), likes=account_data.get(bytes([(lIl11IIII ^ 215) - 22 & 255 for lIl11IIII in [85, 168, 86, 172, 94]]).decode('utf-8'), (20859 ^ 18776) + -6179), token=account_data.get(bytes([(IIlI11lIll1I ^ 234) - 35 & 255 for IIlI11lIll1I in [125, 120, 100, 98, 123]]).decode('utf-8')), auth_uid=auth_uid)
+    bot_state.register_account(uid=uid_str, nickname=account_data.get(bytes([(I1lIlIIl1Il ^ 96) - 4 & 255 for I1lIlIIl1Il in [18, 13, 7, 15, 18, 5, 17, 9]]).decode('utf-8'), f'DZ_{uid_str[-4:]}'), region=region, level=account_data.get(bytes([(I1IlII1l1I1I ^ 158) - 27 & 255 for I1IlII1l1I1I in [25, 30, 15, 30, 25]]).decode('utf-8'), (6455 ^ 1557) + -7969), exp=account_data.get(bytes([(lllllIlIIIIl ^ 102) - 40 & 255 for lllllIlIIIIl in [235, 198, 254]]).decode('utf-8'), (83251 ^ 69972) + -21607), likes=account_data.get(bytes([(lIl11IIII ^ 215) - 22 & 255 for lIl11IIII in [85, 168, 86, 172, 94]]).decode('utf-8'), (20859 ^ 18776) + -6179), token=account_data.get(bytes([(IIlI11lIll1I ^ 234) - 35 & 255 for IIlI11lIll1I in [125, 120, 100, 98, 123]]).decode('utf-8')), auth_uid=auth_uid)
     clan_id = clan_override or os.environ.get(bytes([(lI1lI1IIl1IIlI ^ 61) - 38 & 255 for lI1lI1IIl1IIlI in [90, 70, 71, 72, 184, 77, 72, 82, 73, 184, 84, 79, 90, 73, 184, 82, 87]]).decode('utf-8'), '')
     if clan_id and account_data.get(bytes([(lIl1I11lI1l1I ^ 20) - 8 & 255 for lIl1I11lI1l1I in [104, 99, 103, 121, 98]]).decode('utf-8')):
         asyncio.create_task(join_clan(account_data['token'], clan_id, region=region, server_url=account_data.get(bytes([(llIlll1ll1I11 ^ 141) - 13 & 255 for llIlll1ll1I11 in [13, 255, 242, 14, 255, 242, 225, 15, 242, 244]]).decode('utf-8')), release_version=account_data.get(bytes([(IIIII1I11IlIl ^ 206) - 7 & 255 for IIIII1I11IlIl in [183, 162, 189, 162, 166, 180, 162, 168, 179, 162, 183, 180, 190, 184, 187]]).decode('utf-8'))))
@@ -1586,7 +1586,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                 return
             bot_state.log(f'[TEAM {group_id}] {uid_str} is Squad Leader! Creating BR squad...', bytes([(lI111l11lIll1 ^ 165) - 8 & 255 for lI111l11lIll1 in [222, 216, 206, 206, 200, 222, 222]]).decode('utf-8'))
             await asyncio.sleep(TEAM_READY_DELAY)
-            l1Ill1I11I = JXE_create_team(key, iv, region=region)
+            l1Ill1I11I = DZ_create_team(key, iv, region=region)
             if not writer.is_closing():
                 writer.write(l1Ill1I11I)
                 await writer.drain()
@@ -1611,7 +1611,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             writer.write(I1l1l11l1lIl11)
                             await writer.drain()
                         await asyncio.sleep(0.15)
-                        I1IIIllII1 = JXE_start_match(int(account_id), key, iv, region=region)
+                        I1IIIllII1 = DZ_start_match(int(account_id), key, iv, region=region)
                         if not writer.is_closing():
                             writer.write(I1IIIllII1)
                             await writer.drain()
@@ -1790,7 +1790,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
             bot_state.log(f'Loop error for {l1IIlIl1IIll}: {e}', bytes([(IIlI1Il1IlIII ^ 124) - 12 & 255 for IIlI1Il1IlIII in [13, 2, 2, 7, 2]]).decode('utf-8'))
             await asyncio.sleep(1.5)
 
-async def create_four_accounts(region: str, clan_id: str, count: int=4, password_prefix: str='JXE', owner_username: Optional[str]=None):
+async def create_four_accounts(region: str, clan_id: str, count: int=4, password_prefix: str='DZ', owner_username: Optional[str]=None):
     if 61 * 61 + 69 < 0:
         IIII1lI1I1l = b'`\xf0\xb9\xe1\xe7P\xf3\xef'
     bot_state.creating = True
@@ -1815,7 +1815,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int=4, password
                 pass
         bot_state.log(s, bytes([(IlIlI1IIl111 ^ 169) - 27 & 255 for IlIlI1IIl111 in [45, 32, 40, 35]]).decode('utf-8'))
     try:
-        _prog(f'[JXE GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...')
+        _prog(f'[DZ GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...')
         bot_state.create_meta['step'] = (33430 ^ 48010) + -14618
         bot_state.create_meta['stage_text'] = f'Generating accounts · 0 of {count}'
         loop = asyncio.get_running_loop()
@@ -1852,7 +1852,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int=4, password
             elif not isinstance(iv_val, (bytes, bytearray)):
                 iv_val = AES_IV
             st_val = int(a.get(bytes([(llllIlI1IIllIl ^ 29) - 37 & 255 for llllIlI1IIllIl in [133, 151, 138, 134, 151, 138, 153, 132, 147, 143, 151]]).decode('utf-8')) or time.time())
-            entry = {bytes([(I1IIIIllII1I ^ 162) - 16 & 255 for I1IIIIllII1I in [39, 219, 214]]).decode('utf-8'): uid_s, bytes([(I1I1Illl11ll ^ 167) - 34 & 255 for I1I1Illl11ll in [53, 36, 50, 50, 62, 54, 51, 33]]).decode('utf-8'): str(a['password']), bytes([(lIIIlIlII ^ 119) - 10 & 255 for lIIIlIlII in [28, 26, 26, 14, 8, 15, 9, 30, 4, 25]]).decode('utf-8'): str(a.get(bytes([(l111ll1lll1I ^ 61) - 7 & 255 for l111ll1lll1I in [85, 87, 87, 75, 65, 72, 70, 91, 77, 86]]).decode('utf-8')) or uid_s), bytes([(ll111II11Il ^ 74) - 14 & 255 for ll111II11Il in [54, 61, 59, 51, 54, 37, 49, 57]]).decode('utf-8'): str(a.get(bytes([(llllII1I1I1 ^ 110) - 9 & 255 for llllII1I1I1 in [25, 4, 24, 0]]).decode('utf-8')) or a.get(bytes([(I1l1I1lIl ^ 196) - 15 & 255 for I1l1I1lIl in [185, 188, 182, 190, 185, 180, 184, 176]]).decode('utf-8')) or f'JXE_{uid_s[-4:]}'), bytes([(lIIIIlI1111lI ^ 79) - 34 & 255 for lIIIIlI1111lI in [219, 200, 198, 196, 222, 223]]).decode('utf-8'): region, bytes([(l1IlII1l1I1I ^ 229) - 41 & 255 for l1IlII1l1I1I in [112, 107, 122, 107, 112]]).decode('utf-8'): int(a.get(bytes([(l1llI11llll ^ 55) - 28 & 255 for l1llI11llll in [191, 182, 165, 182, 191]]).decode('utf-8'), (39021 ^ 81327) + -107968) or (71231 ^ 69135) + -6190), bytes([(lII11IllI11l1 ^ 145) - 39 & 255 for lII11IllI11l1 in [29, 14, 6]]).decode('utf-8'): int(a.get(bytes([(lI1l1l11llII1 ^ 100) - 32 & 255 for lI1l1l11llII1 in [225, 252, 244]]).decode('utf-8'), (12887 ^ 78438) + -65537) or (36120 ^ 70970) + -104434), bytes([(IlIIIlll1I ^ 41) - 23 & 255 for IlIIIlll1I in [170, 169, 171, 85, 163]]).decode('utf-8'): (1050 ^ 88119) + -89133, bytes([(I11III111l11l ^ 54) - 16 & 255 for I11III111l11l in [178, 73, 77, 67, 72]]).decode('utf-8'): tok_val, bytes([(lI1I11I1I1lII ^ 74) - 13 & 255 for lI1I11I1I1lII in [202, 56, 53, 201, 56, 53, 38, 200, 53, 51]]).decode('utf-8'): _normalize_server_url(a.get(bytes([(llIIllIl1IIII1 ^ 110) - 26 & 255 for llIIllIl1IIII1 in [227, 17, 226, 254, 17, 226, 23, 225, 226, 232]]).decode('utf-8')), region), bytes([(IIllI111I1Il ^ 129) - 29 & 255 for IIllI111I1Il in [2, 19, 10, 1, 16, 7, 13, 10, 255, 8, 253, 255, 0, 0, 14, 17]]).decode('utf-8'): a.get(bytes([(IIl111lI11 ^ 62) - 39 & 255 for IIl111lI11 in [179, 162, 171, 180, 165, 174, 168, 171, 182, 173, 184, 182, 181, 181, 167, 164]]).decode('utf-8')) or ('' if str(region).upper() == bytes([(lllIll11ll ^ 93) - 5 & 255 for lllIll11ll in [19, 14, 20]]).decode('utf-8') else bytes([(ll11lllII1l ^ 122) - 8 & 255 for ll11lllII1l in [64, 66, 64, 76, 58, 67, 76, 67, 66, 68, 76, 59, 70, 56, 65, 59, 68, 59, 59]]).decode('utf-8')), bytes([(I111llIl1 ^ 238) - 5 & 255 for I111llIl1 in [128, 157, 133, 154, 153, 156, 136, 151, 128, 154, 157, 136, 159, 138, 136, 135, 135, 153, 150]]).decode('utf-8'): a.get(bytes([(IIlIlIIlIIIll1 ^ 75) - 3 & 255 for IIlIlIIlIIIll1 in [39, 58, 34, 57, 62, 59, 47, 60, 39, 57, 58, 47, 36, 41, 47, 44, 44, 62, 61]]).decode('utf-8')) or ('' if str(region).upper() == bytes([(IIl1l1II11ll1 ^ 238) - 24 & 255 for IIl1l1II11ll1 in [143, 136, 178]]).decode('utf-8') else bytes([(IlI1I1111I1 ^ 122) - 16 & 255 for IlI1I1111I1 in [56, 58, 56, 68, 50, 59, 68, 59, 58, 60, 68, 59, 57, 48, 57, 51, 50, 58, 59]]).decode('utf-8')), bytes([(II1ll11111l ^ 116) - 32 & 255 for II1ll11111l in [245, 247, 247, 241, 231, 231, 11, 224, 251, 255, 241, 250]]).decode('utf-8'): a.get(bytes([(lI1lIlIIIll ^ 206) - 39 & 255 for lI1lIlIIIll in [70, 68, 68, 66, 84, 84, 72, 85, 88, 92, 66, 91]]).decode('utf-8')), bytes([(llIlIlIl1 ^ 92) - 31 & 255 for llIlIlIl1 in [220, 200, 207, 219, 34, 207, 196, 211, 216]]).decode('utf-8'): bytes([(l1Ill1ll1 ^ 100) - 34 & 255 for l1Ill1ll1 in [237, 243, 227, 241, 242]]).decode('utf-8'), bytes([(IIIl1l1II ^ 163) - 32 & 255 for IIIl1l1II in [34, 54, 55, 43, 220, 54, 42, 39]]).decode('utf-8'): uid_s, bytes([(l11I1Il1IlII ^ 137) - 29 & 255 for l11I1Il1IlII in [247, 27, 24, 12, 245, 4, 247, 25, 25, 29, 5, 6, 8]]).decode('utf-8'): str(a['password']), bytes([(I1IIll1llI11I ^ 166) - 40 & 255 for I1IIll1llI11I in [60, 43, 50, 43, 47, 61, 43, 33, 56, 43, 60, 61, 55, 49, 48]]).decode('utf-8'): bytes([(IlI11lIIl1 ^ 60) - 36 & 255 for IlI11lIIl1 in [79, 90, 101, 102]]).decode('utf-8'), bytes([(l11Il11ll1l ^ 198) - 21 & 255 for l11Il11ll1l in [190, 71, 184, 188, 69, 79, 178, 77, 188, 65, 78, 184, 66, 69]]).decode('utf-8'): str(a.get(bytes([(lI1I1lIIl1 ^ 189) - 8 & 255 for lI1I1lIIl1 in [214, 201, 204, 208, 203, 193, 218, 195, 208, 199, 198, 204, 202, 203]]).decode('utf-8')) or bytes([(I1l1lIlIll ^ 132) - 9 & 255 for I1l1lIlIll in [190, 179, 190, 184, 186, 179, 184]]).decode('utf-8')), bytes([(II1I1lIlll1I1l ^ 147) - 12 & 255 for II1I1lIlll1I1l in [252, 235, 230, 226, 233, 19, 248, 17, 226, 237, 236, 230, 232, 233, 248, 252, 232, 227, 226]]).decode('utf-8'): str(a.get(bytes([(I1l1I11IlIl1 ^ 197) - 9 & 255 for I1l1I11IlIl1 in [169, 176, 183, 171, 178, 184, 173, 186, 171, 190, 185, 183, 189, 178, 173, 169, 189, 168, 171]]).decode('utf-8')) or bytes([(IIlI1l1ll1 ^ 97) - 13 & 255 for IIlI1l1ll1 in [94, 92, 95, 39, 95, 94, 95, 32, 36, 39]]).decode('utf-8')), bytes([(I1lllII1l1II1 ^ 159) - 37 & 255 for I1lllII1l1II1 in [25, 21, 7, 27, 25, 15]]).decode('utf-8'): ak_val, bytes([(Il1lllllllllI1 ^ 67) - 31 & 255 for Il1lllllllllI1 in [203, 214, 61, 203]]).decode('utf-8'): iv_val, bytes([(IIll1lll1l ^ 45) - 27 & 255 for IIll1lll1l in [163, 173, 160, 188, 173, 160, 87, 162, 169, 165, 173]]).decode('utf-8'): st_val}
+            entry = {bytes([(I1IIIIllII1I ^ 162) - 16 & 255 for I1IIIIllII1I in [39, 219, 214]]).decode('utf-8'): uid_s, bytes([(I1I1Illl11ll ^ 167) - 34 & 255 for I1I1Illl11ll in [53, 36, 50, 50, 62, 54, 51, 33]]).decode('utf-8'): str(a['password']), bytes([(lIIIlIlII ^ 119) - 10 & 255 for lIIIlIlII in [28, 26, 26, 14, 8, 15, 9, 30, 4, 25]]).decode('utf-8'): str(a.get(bytes([(l111ll1lll1I ^ 61) - 7 & 255 for l111ll1lll1I in [85, 87, 87, 75, 65, 72, 70, 91, 77, 86]]).decode('utf-8')) or uid_s), bytes([(ll111II11Il ^ 74) - 14 & 255 for ll111II11Il in [54, 61, 59, 51, 54, 37, 49, 57]]).decode('utf-8'): str(a.get(bytes([(llllII1I1I1 ^ 110) - 9 & 255 for llllII1I1I1 in [25, 4, 24, 0]]).decode('utf-8')) or a.get(bytes([(I1l1I1lIl ^ 196) - 15 & 255 for I1l1I1lIl in [185, 188, 182, 190, 185, 180, 184, 176]]).decode('utf-8')) or f'DZ_{uid_s[-4:]}'), bytes([(lIIIIlI1111lI ^ 79) - 34 & 255 for lIIIIlI1111lI in [219, 200, 198, 196, 222, 223]]).decode('utf-8'): region, bytes([(l1IlII1l1I1I ^ 229) - 41 & 255 for l1IlII1l1I1I in [112, 107, 122, 107, 112]]).decode('utf-8'): int(a.get(bytes([(l1llI11llll ^ 55) - 28 & 255 for l1llI11llll in [191, 182, 165, 182, 191]]).decode('utf-8'), (39021 ^ 81327) + -107968) or (71231 ^ 69135) + -6190), bytes([(lII11IllI11l1 ^ 145) - 39 & 255 for lII11IllI11l1 in [29, 14, 6]]).decode('utf-8'): int(a.get(bytes([(lI1l1l11llII1 ^ 100) - 32 & 255 for lI1l1l11llII1 in [225, 252, 244]]).decode('utf-8'), (12887 ^ 78438) + -65537) or (36120 ^ 70970) + -104434), bytes([(IlIIIlll1I ^ 41) - 23 & 255 for IlIIIlll1I in [170, 169, 171, 85, 163]]).decode('utf-8'): (1050 ^ 88119) + -89133, bytes([(I11III111l11l ^ 54) - 16 & 255 for I11III111l11l in [178, 73, 77, 67, 72]]).decode('utf-8'): tok_val, bytes([(lI1I11I1I1lII ^ 74) - 13 & 255 for lI1I11I1I1lII in [202, 56, 53, 201, 56, 53, 38, 200, 53, 51]]).decode('utf-8'): _normalize_server_url(a.get(bytes([(llIIllIl1IIII1 ^ 110) - 26 & 255 for llIIllIl1IIII1 in [227, 17, 226, 254, 17, 226, 23, 225, 226, 232]]).decode('utf-8')), region), bytes([(IIllI111I1Il ^ 129) - 29 & 255 for IIllI111I1Il in [2, 19, 10, 1, 16, 7, 13, 10, 255, 8, 253, 255, 0, 0, 14, 17]]).decode('utf-8'): a.get(bytes([(IIl111lI11 ^ 62) - 39 & 255 for IIl111lI11 in [179, 162, 171, 180, 165, 174, 168, 171, 182, 173, 184, 182, 181, 181, 167, 164]]).decode('utf-8')) or ('' if str(region).upper() == bytes([(lllIll11ll ^ 93) - 5 & 255 for lllIll11ll in [19, 14, 20]]).decode('utf-8') else bytes([(ll11lllII1l ^ 122) - 8 & 255 for ll11lllII1l in [64, 66, 64, 76, 58, 67, 76, 67, 66, 68, 76, 59, 70, 56, 65, 59, 68, 59, 59]]).decode('utf-8')), bytes([(I111llIl1 ^ 238) - 5 & 255 for I111llIl1 in [128, 157, 133, 154, 153, 156, 136, 151, 128, 154, 157, 136, 159, 138, 136, 135, 135, 153, 150]]).decode('utf-8'): a.get(bytes([(IIlIlIIlIIIll1 ^ 75) - 3 & 255 for IIlIlIIlIIIll1 in [39, 58, 34, 57, 62, 59, 47, 60, 39, 57, 58, 47, 36, 41, 47, 44, 44, 62, 61]]).decode('utf-8')) or ('' if str(region).upper() == bytes([(IIl1l1II11ll1 ^ 238) - 24 & 255 for IIl1l1II11ll1 in [143, 136, 178]]).decode('utf-8') else bytes([(IlI1I1111I1 ^ 122) - 16 & 255 for IlI1I1111I1 in [56, 58, 56, 68, 50, 59, 68, 59, 58, 60, 68, 59, 57, 48, 57, 51, 50, 58, 59]]).decode('utf-8')), bytes([(II1ll11111l ^ 116) - 32 & 255 for II1ll11111l in [245, 247, 247, 241, 231, 231, 11, 224, 251, 255, 241, 250]]).decode('utf-8'): a.get(bytes([(lI1lIlIIIll ^ 206) - 39 & 255 for lI1lIlIIIll in [70, 68, 68, 66, 84, 84, 72, 85, 88, 92, 66, 91]]).decode('utf-8')), bytes([(llIlIlIl1 ^ 92) - 31 & 255 for llIlIlIl1 in [220, 200, 207, 219, 34, 207, 196, 211, 216]]).decode('utf-8'): bytes([(l1Ill1ll1 ^ 100) - 34 & 255 for l1Ill1ll1 in [237, 243, 227, 241, 242]]).decode('utf-8'), bytes([(IIIl1l1II ^ 163) - 32 & 255 for IIIl1l1II in [34, 54, 55, 43, 220, 54, 42, 39]]).decode('utf-8'): uid_s, bytes([(l11I1Il1IlII ^ 137) - 29 & 255 for l11I1Il1IlII in [247, 27, 24, 12, 245, 4, 247, 25, 25, 29, 5, 6, 8]]).decode('utf-8'): str(a['password']), bytes([(I1IIll1llI11I ^ 166) - 40 & 255 for I1IIll1llI11I in [60, 43, 50, 43, 47, 61, 43, 33, 56, 43, 60, 61, 55, 49, 48]]).decode('utf-8'): bytes([(IlI11lIIl1 ^ 60) - 36 & 255 for IlI11lIIl1 in [79, 90, 101, 102]]).decode('utf-8'), bytes([(l11Il11ll1l ^ 198) - 21 & 255 for l11Il11ll1l in [190, 71, 184, 188, 69, 79, 178, 77, 188, 65, 78, 184, 66, 69]]).decode('utf-8'): str(a.get(bytes([(lI1I1lIIl1 ^ 189) - 8 & 255 for lI1I1lIIl1 in [214, 201, 204, 208, 203, 193, 218, 195, 208, 199, 198, 204, 202, 203]]).decode('utf-8')) or bytes([(I1l1lIlIll ^ 132) - 9 & 255 for I1l1lIlIll in [190, 179, 190, 184, 186, 179, 184]]).decode('utf-8')), bytes([(II1I1lIlll1I1l ^ 147) - 12 & 255 for II1I1lIlll1I1l in [252, 235, 230, 226, 233, 19, 248, 17, 226, 237, 236, 230, 232, 233, 248, 252, 232, 227, 226]]).decode('utf-8'): str(a.get(bytes([(I1l1I11IlIl1 ^ 197) - 9 & 255 for I1l1I11IlIl1 in [169, 176, 183, 171, 178, 184, 173, 186, 171, 190, 185, 183, 189, 178, 173, 169, 189, 168, 171]]).decode('utf-8')) or bytes([(IIlI1l1ll1 ^ 97) - 13 & 255 for IIlI1l1ll1 in [94, 92, 95, 39, 95, 94, 95, 32, 36, 39]]).decode('utf-8')), bytes([(I1lllII1l1II1 ^ 159) - 37 & 255 for I1lllII1l1II1 in [25, 21, 7, 27, 25, 15]]).decode('utf-8'): ak_val, bytes([(Il1lllllllllI1 ^ 67) - 31 & 255 for Il1lllllllllI1 in [203, 214, 61, 203]]).decode('utf-8'): iv_val, bytes([(IIll1lll1l ^ 45) - 27 & 255 for IIll1lll1l in [163, 173, 160, 188, 173, 160, 87, 162, 169, 165, 173]]).decode('utf-8'): st_val}
             _existing_c = br_engine.cache_get(uid_s) or cache_get(uid_s)
             if not entry.get(bytes([(IllIIlI1I1 ^ 43) - 34 & 255 for IllIIlI1I1 in [168, 174, 174, 172, 190, 190, 170, 189, 186, 166, 172, 187]]).decode('utf-8')) and isinstance(_existing_c, dict) and _existing_c.get(bytes([(IlII1lI1IIl1I1 ^ 177) - 10 & 255 for IlII1lI1IIl1I1 in [218, 220, 220, 222, 204, 204, 216, 207, 200, 196, 222, 201]]).decode('utf-8')):
                 entry['access_token'] = _existing_c['access_token']
@@ -1863,13 +1863,13 @@ async def create_four_accounts(region: str, clan_id: str, count: int=4, password
         for i, a in enumerate(accounts):
             uid_s = str(a['uid'])
             acc_id_s = str(a.get(bytes([(ll1II1111111 ^ 69) - 3 & 255 for ll1II1111111 in [33, 35, 35, 55, 61, 52, 50, 39, 41, 34]]).decode('utf-8')) or uid_s)
-            bot_state.register_account(uid=acc_id_s, nickname=str(a.get(bytes([(lll11l11I11I ^ 182) - 31 & 255 for lll11l11I11I in [59, 54, 58, 50]]).decode('utf-8')) or a.get(bytes([(IIIII1II11 ^ 230) - 31 & 255 for IIIII1II11 in [107, 110, 100, 108, 107, 102, 106, 98]]).decode('utf-8')) or f'JXE_{uid_s[-4:]}'), region=region, level=int(a.get(bytes([(lllIllIl1 ^ 197) - 31 & 255 for lllIllIl1 in [78, 65, 80, 65, 78]]).decode('utf-8'), (24638 ^ 86927) + -78767) or (45640 ^ 93426) + -122552), exp=int(a.get(bytes([(lllIl111l1ll ^ 56) - 40 & 255 for lllIl111l1ll in [181, 152, 160]]).decode('utf-8'), (15665 ^ 35935) + -45374) or (94446 ^ 83142) + -13304), likes=(85804 ^ 80214) + -30330, token=a.get(bytes([(IlIll11II1lIII ^ 144) - 8 & 255 for IlIll11II1lIII in [226, 239, 236, 247, 236, 231, 227, 253, 230]]).decode('utf-8')) or a.get(bytes([(IIlIllIII ^ 161) - 13 & 255 for IIlIllIII in [32, 221, 217, 211, 218]]).decode('utf-8')), auth_uid=uid_s, group_id=gid, clan_id=str(clan_id))
+            bot_state.register_account(uid=acc_id_s, nickname=str(a.get(bytes([(lll11l11I11I ^ 182) - 31 & 255 for lll11l11I11I in [59, 54, 58, 50]]).decode('utf-8')) or a.get(bytes([(IIIII1II11 ^ 230) - 31 & 255 for IIIII1II11 in [107, 110, 100, 108, 107, 102, 106, 98]]).decode('utf-8')) or f'DZ_{uid_s[-4:]}'), region=region, level=int(a.get(bytes([(lllIllIl1 ^ 197) - 31 & 255 for lllIllIl1 in [78, 65, 80, 65, 78]]).decode('utf-8'), (24638 ^ 86927) + -78767) or (45640 ^ 93426) + -122552), exp=int(a.get(bytes([(lllIl111l1ll ^ 56) - 40 & 255 for lllIl111l1ll in [181, 152, 160]]).decode('utf-8'), (15665 ^ 35935) + -45374) or (94446 ^ 83142) + -13304), likes=(85804 ^ 80214) + -30330, token=a.get(bytes([(IlIll11II1lIII ^ 144) - 8 & 255 for IlIll11II1lIII in [226, 239, 236, 247, 236, 231, 227, 253, 230]]).decode('utf-8')) or a.get(bytes([(IIlIllIII ^ 161) - 13 & 255 for IIlIllIII in [32, 221, 217, 211, 218]]).decode('utf-8')), auth_uid=uid_s, group_id=gid, clan_id=str(clan_id))
             bot_state.update_status(acc_id_s, bytes([(lI11IIIl1l ^ 106) - 27 & 255 for lI11IIIl1l in [52, 0, 3, 3, 10, 52, 5, 14, 3, 8]]).decode('utf-8'), (51189 ^ 44230) + -27443)
             task = asyncio.create_task(br_engine.account_loop_guest(uid_s, a['password'], region_override=region, clan_override=clan_id, group_id=gid))
             bot_state.account_workers[uid_s] = task
             _prog(f"   [OK] Bot worker {i + ((26357 ^ 50971) + -41453)}/{len(accounts)} active (UID: {a['uid']})")
         bot_state.create_meta['stage_text'] = f'Group ready · {len(accounts)}/{count} bots live!'
-        _prog(f'[READY] All {len(accounts)} JXE BR Rank Glory bots active & matchmaking!')
+        _prog(f'[READY] All {len(accounts)} DZ BR Rank Glory bots active & matchmaking!')
         return accounts
     except Exception as e:
         _prog(f'[ERR] Error during squad creation: {e}')
@@ -2213,7 +2213,7 @@ async def fetch_clan_info_live(clan_id: str, region: str='BD', force: bool=False
 # ====================================================================== #
 
 _TERMINAL_HELP = """\
-==================== JXE TERMINAL COMMANDS ====================
+==================== DZ TERMINAL COMMANDS ====================
   help                        Show this command list
   status                      Engine and account summary
   accounts                    List loaded accounts and their state
@@ -2563,7 +2563,7 @@ async def _terminal_execute(line: str) -> None:
 
 async def _terminal_command_loop() -> None:
     loop = asyncio.get_running_loop()
-    print_success('JXE Terminal Mode active: web portal and admin panel removed.')
+    print_success('DZ Terminal Mode active: web portal and admin panel removed.')
     print_info('All operations run from this console. Setup wizard already ran on START; type "help" for commands, "exit" to stop.')
     while True:
         try:
@@ -2628,7 +2628,7 @@ async def _startup_setup_wizard():
         raw = await loop.run_in_executor(None, input, prompt)
         return str(raw or '').strip()
 
-    print_info('================ JXE STARTUP SETUP ================')
+    print_info('================ DZ STARTUP SETUP ================')
 
     # STEP 1/3 - REGION SELECT
     print_success('STEP 1/3 - Region Select:')
@@ -2682,7 +2682,7 @@ async def _startup_setup_wizard():
             print_info(f'[SQUAD {idx}/{squad_count}] Generating {_SQUAD_SIZE} guest accounts...')
             try:
                 records = await asyncio.to_thread(
-                    AccountGenerator.generate_batch, _SQUAD_SIZE, region, 'JXE', True, _wizard_progress
+                    AccountGenerator.generate_batch, _SQUAD_SIZE, region, 'DZ', True, _wizard_progress
                 )
             except Exception as exc:
                 print_error(f'[SQUAD {idx}/{squad_count}] Generation error: {exc}')
@@ -2730,7 +2730,7 @@ async def _run_setup_and_start() -> None:
     if squad_groups:
         total = await _spawn_wizard_teams(region, clan_id, squad_groups)
         if total:
-            print_success(f'JXE engine running: {total} bot(s) | Region: {region} | Guild Clan: {clan_id}')
+            print_success(f'DZ engine running: {total} bot(s) | Region: {region} | Guild Clan: {clan_id}')
         else:
             print_error('No bots started. Type "setup" to retry, or "help" for commands.')
     else:
@@ -2805,7 +2805,7 @@ async def _add_accounts_flow() -> None:
     print_info(f'Generating {count} guest account(s) in {region}. This can take a while, please wait...')
     try:
         records = await asyncio.to_thread(
-            AccountGenerator.generate_batch, count, region, 'JXE', True, _wizard_progress
+            AccountGenerator.generate_batch, count, region, 'DZ', True, _wizard_progress
         )
     except Exception as exc:
         print_error(f'Generation error: {exc}')
@@ -2828,12 +2828,12 @@ async def main():
     print_colored(bytes([(l11II1IIlIl ^ 57) - 31 & 255 for l11II1IIlIl in [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 80, 6, 78, 6, 93, 6, 6, 6, 88, 6, 72, 6, 6, 6, 72, 6, 89, 6, 84, 6, 83, 6, 6, 6, 95, 6, 82, 6, 87, 6, 72, 6, 65, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]]).decode('utf-8'), Colors.MAGENTA)
     print_colored(bytes([(I1I111l1l ^ 71) - 25 & 255 for I1I111l1l in [126, 126, 126, 126, 126, 126, 126, 126, 33, 207, 58, 57, 204, 192, 126, 55, 57, 60, 126, 43, 213, 203, 202, 57, 193, 126, 1, 126, 24, 204, 57, 57, 126, 24, 197, 204, 57, 126, 29, 201, 202, 207, 193, 61, 202, 197, 207, 192, 126, 126, 126, 126, 126, 126, 126, 126]]).decode('utf-8'), Colors.CYAN)
     print_colored(bytes([(I1II1l1l11l ^ 106) - 34 & 255 for I1II1l1l11l in [53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53]]).decode('utf-8'), Colors.MAGENTA)
-    print_success('JXE Terminal Mode ready - all operations run from this console (type help).')
+    print_success('DZ Terminal Mode ready - all operations run from this console (type help).')
     await _run_setup_and_start()
     try:
         await _terminal_command_loop()
     except _TerminalExit:
-        print_warning('Terminal exit requested - shutting down JXE engine...')
+        print_warning('Terminal exit requested - shutting down DZ engine...')
     finally:
         try:
             br_engine.shutdown_udp_shards()
@@ -2843,7 +2843,7 @@ if __name__ == bytes([(IIllI1lI11l11 ^ 23) - 5 & 255 for IIllI1lI11l11 in [115, 
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print_warning(bytes([(ll1111l1I ^ 85) - 26 & 255 for ll1111l1I in [49, 39, 10, 111, 36, 42, 41, 111, 56, 198, 216, 219, 42, 210, 111, 216, 219, 220, 223, 223, 42, 43, 29]]).decode('utf-8'))
+        print_warning("DZ Web System stopped.")
     finally:
         try:
             br_engine.shutdown_udp_shards()

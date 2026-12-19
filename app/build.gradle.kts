@@ -86,7 +86,7 @@ chaquopy {
       // Pure-Python packages (resolved from PyPI):
       install("httpx==0.27.0")
       install("requests==2.31.0")
-      // 7.35.1 matches the *_pb2.py gencode of the JXE backend.
+      // 7.35.1 matches the *_pb2.py gencode of the DZ backend.
       install("protobuf==7.35.1")
       install("protobuf-decoder==0.3.0")
       install("colorama==0.4.6")

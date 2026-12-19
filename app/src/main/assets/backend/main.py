@@ -3,7 +3,7 @@
 
 The Android bridge (android_bridge.py) imports the module ``main`` and awaits
 ``main()`` when it is a coroutine function, so this adapter exposes an async
-``main()`` that delegates to the JXE backend's entry point.
+``main()`` that delegates to the DZ backend's entry point.
 
 The actual backend lives in ``app.py``, which defines ``async def main()`` in
 its own module namespace. Importing it as a module does NOT auto-start the
@@ -28,7 +28,7 @@ import app  # noqa: E402  (exposes async main() in module 'app')
 
 
 async def main():
-    """Run the interactive JXE backend CLI until stopped or cancelled."""
+    """Run the interactive DZ backend CLI until stopped or cancelled."""
     await app.main()
 
 
@@ -37,12 +37,12 @@ def run_selftest():
     import br_engine  # noqa: F401  (UDP engine module)
     import guest_generator  # noqa: F401
     import message_ids  # noqa: F401
-    import JXEFF_pb2  # noqa: F401
-    import JXETeam_pb2  # noqa: F401
+    import DZFF_pb2  # noqa: F401
+    import DZTeam_pb2  # noqa: F401
     import StartMatch_pb2  # noqa: F401
     import infoClan_pb2  # noqa: F401
     import reqClan_pb2  # noqa: F401
     import thunderFF_pb2  # noqa: F401
 
-    print("[selftest] JXE backend modules imported OK (engine + protobuf maps)")
+    print("[selftest] DZ backend modules imported OK (engine + protobuf maps)")
     return 0

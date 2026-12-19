@@ -1,12 +1,12 @@
 {
   "admin": {
-    "password": "3e2998378ae347d6820272e62bca3ba52e557a4bc793325ee28f0cdc4c4c8b67",
+    "password": "4ff0e6fec1c4e4e3645dbb6bb703aeb733e5dad87a5879b433370e50c213ad3c",
     "is_admin": true,
     "credits": 999999,
     "guilds": [],
     "created": 1796656541.4335926
   },
-  "jxe": {
+  "dz": {
     "password": "7ff9db95f5fad7abe8c63ee47c094a1df09a15ffa2410ea53078a62e0cb3b985",
     "is_admin": false,
     "credits": 999999999999999983222680,
