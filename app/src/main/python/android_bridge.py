@@ -659,6 +659,10 @@ def _run_backend_thread(working_dir, site_packages_dir):
                 os.environ.setdefault("CURL_CA_BUNDLE", ca_path)
 
         _ensure_paths(working_dir, site_packages_dir)
+        # Tell the backend it renders for the app's WebView console (not a
+        # real TTY): step clears are emitted as @@CLEAR@@ markers the
+        # frontend turns into a wipe + flash transition.
+        os.environ.setdefault('DZ_APP_UI', '1')
         sys.modules.pop("main", None)
 
         def _android_sync_input(prompt=""):
