@@ -758,6 +758,8 @@ def reset_team_search_state(group_id: Optional[str]=None):
     IIII1lI1IlI['last_timeout_epoch'] = -((2388 ^ 90968) + -92683)
     IIII1lI1IlI['queue_cooldown_at'] = 0.0
     IIII1lI1IlI['queue_cooldown_seen'] = False
+    IIII1lI1IlI['err9_started_at'] = 0.0
+    IIII1lI1IlI['err9_rotations'] = 0
     IIII1lI1IlI['server_in_match_hold'] = False
     return IIII1lI1IlI
 
@@ -772,6 +774,7 @@ async def _trigger_squad_restart(ts: dict, reason: str='Squad restart', rotate_l
         ts['queue_acked'] = False
         ts['queue_cooldown_at'] = 0.0
         ts['queue_cooldown_seen'] = False
+        ts['err9_started_at'] = 0.0
         ts['server_in_match_hold'] = False
         ts['resent_sm_epoch'] = -((94549 ^ 35216) + -129220)
         ts['team_code'] = None
@@ -4203,6 +4206,7 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                         ts['last_cooldown_rx_at'] = _now_qcd
                         if not ts.get('queue_cooldown_seen'):
                             print_info(f'[QUEUE] Server busy (err-9 cooldown) - {uid_str} will retry automatically...')
+                            ts['err9_started_at'] = _now_qcd
                         ts['queue_cooldown_seen'] = True
                 return False
             if _err_code == (33178 ^ 47808) + -15193 and uid_str == ldr_uid and is_creating:
@@ -4925,7 +4929,18 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     _any_live_match = True
                                     break
                         if _cd_at > 0.0 or (MAX_CONCURRENT_MATCHES <= (45152 ^ 55126) + -26422 and (_any_live_match or _cd_seen)):
-                            _poll_gap = 2.5 if _cd_at > 0.0 else 3.0
+                            _err9_t0 = float(ts.get('err9_started_at', 0.0) or 0.0)
+                            _err9_age = (time.time() - _err9_t0) if (_cd_at > 0.0 and _err9_t0 > 0.0) else 0.0
+                            if _cd_at > 0.0 and _err9_age >= 60.0 and int(ts.get('err9_rotations', 0) or 0) < 3:
+                                ts['err9_rotations'] = int(ts.get('err9_rotations', 0) or 0) + 1
+                                ts['err9_started_at'] = 0.0
+                                print_warning(f"[QUEUE] Match server busy (err-9) for ~{int(_err9_age)}s -> rotating leader & rebuilding squad for a fresh attempt ({ts['err9_rotations']}/3)...")
+                                await _trigger_squad_restart(ts, 'Server busy (err-9) too long -> fresh squad attempt', rotate_leader=True)
+                                break
+                            if _cd_at > 0.0:
+                                _poll_gap = 2.5 if _err9_age < 24.0 else (4.0 if _err9_age < 60.0 else 6.0)
+                            else:
+                                _poll_gap = 3.0
                             if _q_age >= _poll_gap:
                                 oid = current_account_data.get(bytes([(IlllI1ll1I1 ^ 203) - 19 & 255 for IlllI1ll1I1 in [191, 189, 189, 73, 67, 74, 76, 185, 183, 188]]).decode('utf-8'), own_id_num) if current_account_data else own_id_num
                                 async with ts['lock']:
@@ -5453,6 +5468,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                         print_info(f'[QUEUE] Server ACK received - {uid_str} squad queued, waiting for match dispatch...')
                                     ts['queue_acked'] = True
                                     ts['queue_cooldown_at'] = 0.0
+                                    ts['err9_started_at'] = 0.0
                                     _qaev = ts.get(bytes([(Illl11l11Il ^ 124) - 25 & 255 for Illl11l11Il in [246, 242, 2, 242, 2, 4, 6, 0, 248, 4, 2, 243, 2, 251, 241]]).decode('utf-8'))
                                     if _qaev is not None:
                                         _qaev.set()
@@ -5462,6 +5478,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     ts['last_cooldown_rx_at'] = _now_qcd2
                                     if not ts.get('queue_cooldown_seen'):
                                         print_info(f'[QUEUE] Server busy (queue cooldown) - {uid_str} will retry automatically...')
+                                        ts['err9_started_at'] = _now_qcd2
                                     ts['queue_cooldown_seen'] = True
                             elif _f3 is not None and _f4 is None:
                                 await asyncio.sleep(0.8)
@@ -5519,6 +5536,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     ts['last_timeout_epoch'] = -((34826 ^ 9386) + -44191)
                                     ts['queue_cooldown_at'] = 0.0
                                     ts['queue_cooldown_seen'] = False
+                                    ts['err9_started_at'] = 0.0
+                                    ts['err9_rotations'] = 0
                                     ts['pk_code'] = str(match_code)
                                 _search_started_at['t'] = None
                                 for tk in (team_coord_task, member_trigger_task):
@@ -5552,6 +5571,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     _ts['last_timeout_epoch'] = -((6847 ^ 49937) + -55725)
                                     _ts['queue_cooldown_at'] = 0.0
                                     _ts['queue_cooldown_seen'] = False
+                                    _ts['err9_started_at'] = 0.0
+                                    _ts['err9_rotations'] = 0
                                     _ts['server_in_match_hold'] = False
                                 new_match.add_done_callback(_on_match_task_done)
                                 register_match_task(uid_str, new_match)
