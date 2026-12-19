@@ -2690,30 +2690,25 @@ async def _startup_setup_wizard():
     _terminal_step_clear('STEP 2/3 · ACCOUNT STEP')
     _print_panel('CHOOSE ACCOUNT MODE', [
         '1. 1 Squad (create a fresh squad of 4 guest bots)',
-        '2. 2 Squad (create two fresh squads of 4 guest bots each)',
-        f'3. Use Existing Accounts ({existing_count} found)' if existing_count
-        else '3. Use Existing Accounts (not found)',
+        f'2. Use Existing Accounts ({existing_count} found)' if existing_count
+        else '2. Use Existing Accounts (not found)',
     ])
     squad_groups = []
     while True:
-        raw = await _ask('Account step - type 1, 2 or 3 and send: ')
+        raw = await _ask('Account step - type 1 or 2 and send: ')
         if raw == '1':
             squad_count = 1
             break
         if raw == '2':
-            squad_count = 2
-            break
-        if raw == '3':
             if not existing_count:
-                print_error('No existing accounts found - pick 1 or 2 to create fresh squads.')
+                print_error('No existing accounts found - pick 1 to create a fresh squad.')
                 continue
             squad_groups.append(list(existing))
             squad_count = 0
             break
-        print_error(f'Invalid "{raw}" - reply 1, 2 or 3.')
+        print_error(f'Invalid "{raw}" - reply 1 or 2.')
     mode_label = {
         1: '1 Squad x 4 bots = 4 fresh accounts',
-        2: '2 Squads x 4 bots = 8 fresh accounts',
         0: f'Use existing ({existing_count} account(s))',
     }[squad_count]
     print_success(f'  ✓ Mode selected : {mode_label}')
@@ -2725,15 +2720,25 @@ async def _startup_setup_wizard():
             f'in {region}. This can take a while, please wait...'
         )
         for idx in range(1, squad_count + 1):
-            print_info(f'[SQUAD {idx}/{squad_count}] Generating {_SQUAD_SIZE} guest accounts...')
-            try:
-                records = await asyncio.to_thread(
-                    AccountGenerator.generate_batch, _SQUAD_SIZE, region, 'DZ', True, _wizard_progress
+            records = []
+            for _sq_att in range(3):
+                print_info(f'[SQUAD {idx}/{squad_count}] Generating {_SQUAD_SIZE} guest accounts...')
+                try:
+                    records = await asyncio.to_thread(
+                        AccountGenerator.generate_batch, _SQUAD_SIZE, region, 'DZ', True, _wizard_progress
+                    )
+                except Exception as exc:
+                    print_error(f'[SQUAD {idx}/{squad_count}] Generation error: {exc}')
+                    records = []
+                records = [r for r in (records or []) if isinstance(r, dict) and r.get('uid') and r.get('password')]
+                if len(records) >= _SQUAD_SIZE:
+                    break
+                print_warning(
+                    f'[SQUAD {idx}/{squad_count}] Only {len(records)}/{_SQUAD_SIZE} accounts created - '
+                    f'retrying the whole squad (attempt {_sq_att + 2}/3)...'
                 )
-            except Exception as exc:
-                print_error(f'[SQUAD {idx}/{squad_count}] Generation error: {exc}')
-                records = []
-            records = [r for r in (records or []) if isinstance(r, dict) and r.get('uid') and r.get('password')]
+                await asyncio.sleep(8.0)
+            records = records[:_SQUAD_SIZE]
             if records:
                 print_success(f'[SQUAD {idx}/{squad_count}] Created {len(records)} account(s).')
                 squad_groups.append(records)

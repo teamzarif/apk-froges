@@ -1082,13 +1082,16 @@ class AccountGenerator:
         mode_label = "Active" if active_mode else "Non-Active"
         _emit(f"Initializing DZ {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
-        def _worker(idx: int, label: Optional[int] = None) -> Optional[Dict[str, Any]]:
+        def _worker(idx: int, label: Optional[int] = None, stagger: Optional[int] = None) -> Optional[Dict[str, Any]]:
             slot = label or idx
-            if idx > 1:
-                # Stagger account starts so the whole per-account pipeline
-                # (register -> grant -> MajorRegister -> MajorLogin) never
-                # bursts onto the login hosts from 4 threads at once.
-                time.sleep((idx - 1) * 2.5)
+            # Stagger account starts so the whole per-account pipeline
+            # (register -> grant -> MajorRegister -> MajorLogin) never
+            # bursts onto the login hosts from 4 threads at once. Top-up
+            # waves pass their own small stagger index (50+ idx values
+            # would otherwise sleep for minutes before even starting).
+            eff_idx = idx if stagger is None else stagger
+            if eff_idx > 1:
+                time.sleep((eff_idx - 1) * 2.5)
             for _w_att in range(3):
                 _emit(f"[Account {slot}/{count}] Generating guest credentials ({prefix}_)...")
                 acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
@@ -1122,7 +1125,7 @@ class AccountGenerator:
             missing = count - len(results)
             _emit(f"[TOP-UP] Squad incomplete ({len(results)}/{count}) - regenerating {missing} account(s) (round {top_up_round})...")
             with ThreadPoolExecutor(max_workers=min(missing, 2)) as pool:
-                futures = [pool.submit(_worker, 50 + i + top_up_round * 10, label=i + 1) for i in range(missing)]
+                futures = [pool.submit(_worker, 50 + i + top_up_round * 10, label=i + 1, stagger=i + 1) for i in range(missing)]
                 for fut in as_completed(futures):
                     try:
                         acc = fut.result()
