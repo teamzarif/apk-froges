@@ -473,7 +473,8 @@ def _invalidate_teams_memo():
     _teams_memo_time = 0.0
 
 def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str]=None) -> str:
-    I1Ill1l1I = str(group_id).strip() if group_id else _next_unique_group_id(str(clan_id))
+    # Empty clan (skipped guild step) still needs a readable group id.
+    I1Ill1l1I = str(group_id).strip() if group_id else _next_unique_group_id(str(clan_id).strip() or 'NOCLAN')
     I1III1lI1I = os.path.join(TEAMS_DIR, f'group_{I1Ill1l1I}.json')
     I1III1llIlll = {bytes([(IlI1Il1I1I11l ^ 78) - 22 & 255 for IlI1Il1I1I11l in [55, 204, 57, 202, 59, 49, 52]]).decode('utf-8'): str(clan_id), bytes([(ll11Il11II11 ^ 157) - 31 & 255 for ll11Il11II11 in [12, 25, 27, 21, 19, 16]]).decode('utf-8'): str(region).upper(), bytes([(IlIlIlI1lll ^ 78) - 37 & 255 for IlIlIlI1lll in [194, 217, 218, 212, 219, 202, 192, 199]]).decode('utf-8'): I1Ill1l1I, bytes([(IllllI11I1 ^ 95) - 27 & 255 for IllllI11I1 in [33, 210, 223, 35, 208, 223, 32, 37, 35, 208]]).decode('utf-8'): time.time(), bytes([(I1llI1II1lll1I ^ 26) - 26 & 255 for I1llI1II1lll1I in [97, 103, 103, 147, 149, 146, 148, 151]]).decode('utf-8'): accounts}
     with open(I1III1lI1I, bytes([(lII1llIll1lI ^ 68) - 30 & 255 for lII1llIll1lI in [209]]).decode('utf-8'), encoding=bytes([(IIIIl1Il1lI ^ 84) - 7 & 255 for IIIIl1Il1lI in [40, 47, 57, 96, 107]]).decode('utf-8')) as IlIlllIl1lIIl1:
@@ -2763,17 +2764,24 @@ async def _startup_setup_wizard():
     _print_panel('GUILD CLAN ID', [
         'Enter your guild clan ID (digits only).',
         'Example: 9876543210',
+        'No clan? Just send 0 to skip this step.',
     ])
     clan_id = ''
-    while not clan_id:
-        raw = await _ask('Enter Guild Clan ID (digits only) and send: ')
+    while True:
+        raw = await _ask('Enter Guild Clan ID (digits only, or 0 to skip) and send: ')
         digits = str(raw).replace(' ', '')
+        if digits == '0':
+            print_warning('Clan skipped - bots will go straight to matchmaking without a guild.')
+            break
         if digits.isdigit():
             clan_id = digits
-        else:
-            print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only.')
-    print_success(f'Guild Clan ID set: {clan_id}')
-    print_info(f'  ✓ Bots will join guild {clan_id} in {region}')
+            break
+        print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only (or 0 to skip).')
+    if clan_id:
+        print_success(f'Guild Clan ID set: {clan_id}')
+        print_info(f'  ✓ Bots will join guild {clan_id} in {region}')
+    else:
+        print_success('Running without a guild - clan join disabled for all bots.')
     return region, clan_id, squad_groups
 
 
@@ -2879,14 +2887,18 @@ async def _add_accounts_flow() -> None:
             clan_id = cid
             print_info(f'Using existing Guild Clan ID: {clan_id}')
             break
-    while not clan_id:
-        raw = await _ask('Enter Guild Clan ID (digits only) and send: ')
+    while True:
+        raw = await _ask('Enter Guild Clan ID (digits only, or 0 to skip) and send: ')
         digits = str(raw).replace(' ', '')
+        if digits == '0':
+            print_warning('Clan skipped - new bots will go straight to matchmaking without a guild.')
+            break
         if digits.isdigit():
             clan_id = digits
-        else:
-            print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only.')
-    print_success(f'Guild Clan ID set: {clan_id}')
+            break
+        print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only (or 0 to skip).')
+    if clan_id:
+        print_success(f'Guild Clan ID set: {clan_id}')
 
     _terminal_step_clear(f'GENERATING {count} ACCOUNTS · REGION {region}')
     print_info(f'Generating {count} guest account(s) in {region}. This can take a while, please wait...')
