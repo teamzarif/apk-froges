@@ -132,7 +132,21 @@ TOKEN_CACHE_TTL = (51918 ^ 34863) + 4479
 START_MATCH_INTERVAL = 0.015
 NEW_MATCH_DELAY = (69319 ^ 95499) + -31690
 MAX_CONCURRENT_MATCHES = (63770 ^ 84180) + -111054
-ENABLE_UDP_SHARDING = True
+def _sem_open_available() -> bool:
+    # Android's bionic libc ships without a working sem_open (CPython issue
+    # 3770), so multiprocessing.Queue/Lock/Process - and with them the UDP
+    # shard worker processes - cannot exist there. Probe once and fall back
+    # to running matches directly in-process when primitives are missing.
+    try:
+        import multiprocessing as _mp
+        _probe = _mp.Lock()
+        del _probe
+        return True
+    except Exception:
+        return False
+
+
+ENABLE_UDP_SHARDING = _sem_open_available()
 UDP_SHARD_WORKERS = min((9474 ^ 52765) + -60185, max((75467 ^ 35513) + -109680, os.cpu_count() or (84193 ^ 64923) + -111990))
 MAX_MATCH_DURATION = (36260 ^ 38651) + -4607
 MATCH_IDLE_TIMEOUT = 60.0
@@ -3567,7 +3581,15 @@ class _UDPShardCoordinator:
         if 50 * 50 + 24 < 0:
             Il11I1lIIl1lI = b'\x19cw\xf3\xe2\xb6\xae\xb0\xcb\x81\xeb%U'
         self.num_workers = max((64899 ^ 40187) + -24951, int(num_workers))
-        self._ctx = multiprocessing.get_context(bytes([(l11II1lIIlIl ^ 108) - 29 & 255 for l11II1lIIlIl in [252, 225, 18, 248, 231]]).decode('utf-8'))
+        self._proc_ok = _sem_open_available()
+        self._inproc = not self._proc_ok
+        self._ctx = None
+        if self._proc_ok:
+            try:
+                self._ctx = multiprocessing.get_context(bytes([(l11II1lIIlIl ^ 108) - 29 & 255 for l11II1lIIlIl in [252, 225, 18, 248, 231]]).decode('utf-8'))
+            except Exception:
+                self._proc_ok = False
+                self._inproc = True
         self._shards = []
         self._evt_q = None
         self._started = False
@@ -3579,32 +3601,65 @@ class _UDPShardCoordinator:
         self._paused_uids = set()
 
     def ensure_started(self, loop: asyncio.AbstractEventLoop):
+        global ENABLE_UDP_SHARDING
         if 87 * 87 + 65 < 0:
             II1l1IllIII = b'O\xa2\xdf\x82\xd5%\xeauY&\x14\x8c\xc4\x80$\x99\x9e\xec'
+        if self._inproc:
+            # No working sem_open (Android): matches run directly in-process,
+            # no worker processes, no pump needed.
+            self._loop = loop
+            if not self._started:
+                self._started = True
+                print_info('[SHARD] Worker processes unavailable on this platform -> matches run in-process')
+            return
         with self._start_lock:
             III1lI1IlIII1I = [s for s in self._shards if s['proc'].is_alive()]
             if not self._started or not III1lI1IlIII1I:
                 self._shutdown_unlocked()
                 self._evt_q = self._ctx.Queue()
                 self._shards = []
-                for lIl1I111l1ll in range(self.num_workers):
-                    I111llllll = self._ctx.Queue()
-                    IllIlll1l1 = self._ctx.Process(target=_udp_shard_process_main, args=(lIl1I111l1ll, I111llllll, self._evt_q), name=f'DZ-UDP-Shard-{lIl1I111l1ll}', daemon=True)
-                    IllIlll1l1.start()
-                    if self._paused_uids:
-                        try:
-                            I111llllll.put((bytes([(l11Il1l1I ^ 88) - 34 & 255 for l11Il1l1I in [42, 59, 47, 45, 63]]).decode('utf-8'), list(self._paused_uids), True))
-                        except Exception:
-                            pass
-                    self._shards.append({bytes([(I11IIIIlIII ^ 193) - 13 & 255 for I11IIIIlIII in [183, 176]]).decode('utf-8'): lIl1I111l1ll, bytes([(Il1llll1IIll ^ 111) - 21 & 255 for Il1llll1IIll in [234, 232, 235, 23]]).decode('utf-8'): IllIlll1l1, bytes([(I1lllIllI ^ 75) - 10 & 255 for I1lllIllI in [38, 60, 37, 34, 48]]).decode('utf-8'): I111llllll, bytes([(lII1IlllIl ^ 145) - 6 & 255 for lII1IlllIl in [227, 228, 246, 251]]).decode('utf-8'): (67142 ^ 20068) + -84002})
+                try:
+                    for lIl1I111l1ll in range(self.num_workers):
+                        I111llllll = self._ctx.Queue()
+                        IllIlll1l1 = self._ctx.Process(target=_udp_shard_process_main, args=(lIl1I111l1ll, I111llllll, self._evt_q), name=f'DZ-UDP-Shard-{lIl1I111l1ll}', daemon=True)
+                        IllIlll1l1.start()
+                        if self._paused_uids:
+                            try:
+                                I111llllll.put((bytes([(l11Il1l1I ^ 88) - 34 & 255 for l11Il1l1I in [42, 59, 47, 45, 63]]).decode('utf-8'), list(self._paused_uids), True))
+                            except Exception:
+                                pass
+                        self._shards.append({bytes([(I11IIIIlIII ^ 193) - 13 & 255 for I11IIIIlIII in [183, 176]]).decode('utf-8'): lIl1I111l1ll, bytes([(Il1llll1IIll ^ 111) - 21 & 255 for Il1llll1IIll in [234, 232, 235, 23]]).decode('utf-8'): IllIlll1l1, bytes([(I1lllIllI ^ 75) - 10 & 255 for I1lllIllI in [38, 60, 37, 34, 48]]).decode('utf-8'): I111llllll, bytes([(lII1IlllIl ^ 145) - 6 & 255 for lII1IlllIl in [227, 228, 246, 251]]).decode('utf-8'): (67142 ^ 20068) + -84002})
+                except Exception as _spawn_err:
+                    # Process spawn failed at runtime (missing sem_open / fork):
+                    # flip to in-process mode for this and all future matches.
+                    self._inproc = True
+                    self._proc_ok = False
+                    self._started = False
+                    self._shards = []
+                    self._evt_q = None
+                    ENABLE_UDP_SHARDING = False
+                    print_warning(f'[SHARD] Worker processes failed to start ({_spawn_err}) -> matches now run in-process')
+                    return
                 self._started = True
                 print_info(f'[SHARD] Started {len(self._shards)} UDP worker processes')
             else:
                 for lllllIl11Il, s in enumerate(self._shards):
                     if not s['proc'].is_alive():
-                        I111llllll = self._ctx.Queue()
-                        IllIlll1l1 = self._ctx.Process(target=_udp_shard_process_main, args=(lllllIl11Il, I111llllll, self._evt_q), name=f'DZ-UDP-Shard-{lllllIl11Il}', daemon=True)
-                        IllIlll1l1.start()
+                        try:
+                            I111llllll = self._ctx.Queue()
+                            IllIlll1l1 = self._ctx.Process(target=_udp_shard_process_main, args=(lllllIl11Il, I111llllll, self._evt_q), name=f'DZ-UDP-Shard-{lllllIl11Il}', daemon=True)
+                            IllIlll1l1.start()
+                        except Exception as _respawn_err:
+                            print_warning(f'[SHARD] Shard #{lllllIl11Il} respawn failed ({_respawn_err}) -> matches now run in-process')
+                            self._inproc = True
+                            self._proc_ok = False
+                            self._started = False
+                            self._shards = []
+                            self._evt_q = None
+                            ENABLE_UDP_SHARDING = False
+                            for _rj in list(self._jobs.keys()):
+                                self._resolve_job(_rj, False, True)
+                            return
                         if self._paused_uids:
                             try:
                                 I111llllll.put((bytes([(ll1ll1llIl1ll ^ 225) - 25 & 255 for ll1ll1llIl1ll in [136, 187, 143, 141, 191]]).decode('utf-8'), list(self._paused_uids), True))
@@ -3768,6 +3823,19 @@ class _UDPShardCoordinator:
         self.ensure_started(loop)
         uid_str = str(account_id)
         stat_uid = str(bot_uid or account_id)
+        if self._inproc or (not self._shards):
+            # Safety net: no worker processes available (Android lacks
+            # sem_open, or spawn failed at runtime). play_game with
+            # sharded_worker=False handles glory, counters, status and
+            # completion logging itself - no shard bookkeeping duplicated.
+            try:
+                _direct_res = await play_game(server_ip_port, thunder, sharma, udp_key, match_code, account_id, player_region, client_version, key, iv, match_index=match_index, on_match_complete=on_match_complete, bot_uid=bot_uid, sharded_worker=False)
+                return str(_direct_res)
+            except asyncio.CancelledError:
+                raise
+            except Exception as _dm_err:
+                print_error(f'[MATCH #{match_index}] {_dm_err}')
+                return f'match #{match_index} error'
         shard = min(self._shards, key=lambda s: (s['load'], s['id']))
         sid = shard['id']
         job_id = next(self._seq)
