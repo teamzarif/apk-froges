@@ -4205,7 +4205,7 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                         ts['queue_cooldown_at'] = _now_qcd
                         ts['last_cooldown_rx_at'] = _now_qcd
                         if not ts.get('queue_cooldown_seen'):
-                            print_info(f'[QUEUE] Server busy (err-9 cooldown) - {uid_str} will retry automatically...')
+                            print_info(f'[QUEUE] Server busy (err-9, action={_sub_cmd}) - {uid_str} will retry in a few seconds automatically...')
                             ts['err9_started_at'] = _now_qcd
                         ts['queue_cooldown_seen'] = True
                 return False
@@ -4837,7 +4837,9 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 await asyncio.wait_for(_arev.wait(), timeout=0.4)
                             except asyncio.TimeoutError:
                                 pass
-                        await asyncio.sleep(0.05)
+                        # Let the server fully register the squad & ready state
+                        # before the first start-match (prevents instant err-9).
+                        await asyncio.sleep(2.0)
                         if await _team_member_count(ts=ts) < TEAM_SIZE:
                             continue
                         async with ts['lock']:
@@ -4903,6 +4905,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         oid = current_account_data.get(bytes([(l1IlllIIl ^ 41) - 4 & 255 for l1IlllIIl in [76, 78, 78, 90, 80, 91, 81, 74, 68, 65]]).decode('utf-8'), own_id_num) if current_account_data else own_id_num
                         try:
                             if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
+                                # Small settle gap before re-queueing after a match
+                                await asyncio.sleep(2.0)
                                 _writer_ref['w'].write(ready_for_game(int(oid), current_key, current_iv, region=account_region))
                                 _writer_ref['w'].write(start_match_team(int(oid), current_key, current_iv, region=account_region))
                                 await _writer_ref['w'].drain()
@@ -4938,7 +4942,10 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 await _trigger_squad_restart(ts, 'Server busy (err-9) too long -> fresh squad attempt', rotate_leader=True)
                                 break
                             if _cd_at > 0.0:
-                                _poll_gap = 2.5 if _err9_age < 24.0 else (4.0 if _err9_age < 60.0 else 6.0)
+                                # err-9 is a server-side matchmaking cooldown:
+                                # retrying too fast keeps resetting it. Wait longer
+                                # than the cooldown instead of hammering.
+                                _poll_gap = 6.0 if _err9_age < 30.0 else 10.0
                             else:
                                 _poll_gap = 3.0
                             if _q_age >= _poll_gap:
