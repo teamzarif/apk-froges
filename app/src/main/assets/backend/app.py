@@ -1819,11 +1819,21 @@ async def create_four_accounts(region: str, clan_id: str, count: int=4, password
         bot_state.create_meta['step'] = (33430 ^ 48010) + -14618
         bot_state.create_meta['stage_text'] = f'Generating accounts · 0 of {count}'
         loop = asyncio.get_running_loop()
-        accounts = await loop.run_in_executor(None, lambda: AccountGenerator.generate_batch(count=count, region=region, prefix=password_prefix, active_mode=True, callback=_prog))
-        if not accounts:
-            _prog(bytes([(lIlI1111I1l111 ^ 233) - 34 & 255 for lIlI1111I1l111 in [148, 142, 157, 157, 150, 171, 138, 108, 108, 120, 126, 121, 127, 171, 96, 110, 121, 110, 125, 106, 127, 98, 120, 121, 171, 97, 106, 98, 103, 110, 111, 185, 171, 155, 103, 110, 106, 124, 110, 171, 127, 125, 114, 171, 106, 96, 106, 98, 121, 185]]).decode('utf-8'))
-            bot_state.create_meta['active'] = False
-            return []
+        accounts = []
+        _gen_wave = 0
+        # UNLIMITED RETRY: keep generating waves until ALL {count} accounts
+        # (100%) exist - never give up, never continue with a partial squad.
+        while len(accounts) < count:
+            _gen_wave += 1
+            try:
+                accounts = await loop.run_in_executor(None, lambda: AccountGenerator.generate_batch(count=count, region=region, prefix=password_prefix, active_mode=True, callback=_prog))
+                accounts = [a for a in (accounts or []) if isinstance(a, dict) and a.get('uid') and a.get('password')]
+            except Exception as _gen_exc:
+                _prog(f'[ERR] Generation wave {_gen_wave} error: {_gen_exc}')
+                accounts = []
+            if len(accounts) < count:
+                _prog(f'[RETRY] Squad incomplete ({len(accounts)}/{count}) - retrying until 100% of {count} accounts are created...')
+                await asyncio.sleep(10.0)
         bot_state.create_meta['done'] = len(accounts)
         bot_state.create_meta['step'] = (12802 ^ 99212) + -110987
         bot_state.create_meta['stage_text'] = f'Preparing group for clan {clan_id}...'
@@ -2721,8 +2731,12 @@ async def _startup_setup_wizard():
         )
         for idx in range(1, squad_count + 1):
             records = []
-            for _sq_att in range(3):
-                print_info(f'[SQUAD {idx}/{squad_count}] Generating {_SQUAD_SIZE} guest accounts...')
+            _sq_wave = 0
+            # UNLIMITED RETRY: keep regenerating this squad until it is 100%
+            # complete (_SQUAD_SIZE/_SQUAD_SIZE) - never skip, never give up.
+            while len(records) < _SQUAD_SIZE:
+                _sq_wave += 1
+                print_info(f'[SQUAD {idx}/{squad_count}] Generating {_SQUAD_SIZE} guest accounts (wave {_sq_wave})...')
                 try:
                     records = await asyncio.to_thread(
                         AccountGenerator.generate_batch, _SQUAD_SIZE, region, 'DZ', True, _wizard_progress
@@ -2735,15 +2749,12 @@ async def _startup_setup_wizard():
                     break
                 print_warning(
                     f'[SQUAD {idx}/{squad_count}] Only {len(records)}/{_SQUAD_SIZE} accounts created - '
-                    f'retrying the whole squad (attempt {_sq_att + 2}/3)...'
+                    f'will keep retrying the whole squad until 100% created...'
                 )
-                await asyncio.sleep(8.0)
+                await asyncio.sleep(10.0)
             records = records[:_SQUAD_SIZE]
-            if records:
-                print_success(f'[SQUAD {idx}/{squad_count}] Created {len(records)} account(s).')
-                squad_groups.append(records)
-            else:
-                print_error(f'[SQUAD {idx}/{squad_count}] Guest generation failed - squad skipped.')
+            print_success(f'[SQUAD {idx}/{squad_count}] Created {len(records)}/{_SQUAD_SIZE} account(s) - 100% complete.')
+            squad_groups.append(records)
         if not squad_groups:
             print_error('No accounts available. Engine idle - press STOP/START to retry setup.')
 
@@ -2879,18 +2890,25 @@ async def _add_accounts_flow() -> None:
 
     _terminal_step_clear(f'GENERATING {count} ACCOUNTS · REGION {region}')
     print_info(f'Generating {count} guest account(s) in {region}. This can take a while, please wait...')
-    try:
-        records = await asyncio.to_thread(
-            AccountGenerator.generate_batch, count, region, 'DZ', True, _wizard_progress
-        )
-    except Exception as exc:
-        print_error(f'Generation error: {exc}')
-        records = []
-    records = [r for r in (records or []) if isinstance(r, dict) and r.get('uid') and r.get('password')]
-    if not records:
-        print_error('No accounts were created - nothing to add.')
-        return
-    print_success(f'Created {len(records)} account(s). Starting bots...')
+    records = []
+    _gen_wave = 0
+    # UNLIMITED RETRY: keep generating until ALL requested accounts (100%)
+    # are created - never return with a partial batch.
+    while len(records) < count:
+        _gen_wave += 1
+        try:
+            records = await asyncio.to_thread(
+                AccountGenerator.generate_batch, count, region, 'DZ', True, _wizard_progress
+            )
+        except Exception as exc:
+            print_error(f'Generation error: {exc}')
+            records = []
+        records = [r for r in (records or []) if isinstance(r, dict) and r.get('uid') and r.get('password')]
+        if len(records) >= count:
+            break
+        print_warning(f'Only {len(records)}/{count} accounts created so far - retrying until 100% created...')
+        await asyncio.sleep(10.0)
+    print_success(f'Created {len(records)}/{count} account(s) - 100% complete. Starting bots...')
     group_id = save_team_file(clan_id, region, records, group_id=None)
     team = {'group_id': group_id, 'region': region, 'clan_id': clan_id, 'accounts': records}
     started = _restart_team_accounts(team)

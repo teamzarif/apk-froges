@@ -1070,6 +1070,11 @@ class AccountGenerator:
     ) -> List[Dict[str, Any]]:
         """
         Generate multiple accounts concurrently (Default: 4 accounts, DZ prefix, Active mode).
+
+        UNLIMITED RETRY GUARANTEE: this method only returns when ALL `count`
+        accounts are 100% created. Every failed slot is retried forever with
+        escalating backoff (server busy / 429 rate limit friendly), so a
+        4-account request always ends with 4/4 accounts - never 3/4.
         """
         results: List[Dict[str, Any]] = []
         cb_lock = threading.Lock()
@@ -1092,18 +1097,29 @@ class AccountGenerator:
             eff_idx = idx if stagger is None else stagger
             if eff_idx > 1:
                 time.sleep((eff_idx - 1) * 2.5)
-            for _w_att in range(3):
-                _emit(f"[Account {slot}/{count}] Generating guest credentials ({prefix}_)...")
-                acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
-                if acc:
-                    _emit(f"[OK] [Account {slot}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
-                    return acc
-                if _w_att < 2:
-                    backoff = 6.0 * (_w_att + 1)
-                    _emit(f"[WARN] [Account {slot}/{count}] Generation failed, retrying in {backoff:.0f}s...")
-                    time.sleep(backoff)
-            _emit(f"[FAIL] [Account {slot}/{count}] Could not create account after 3 attempts (server busy / rate limit).")
-            return None
+            # UNLIMITED RETRY: a slot only counts as done when its account is
+            # 100% created (register -> token -> MajorRegister -> MajorLogin ->
+            # activation). The worker NEVER gives up: after every failure it
+            # backs off longer (rate limit / server busy friendly) and keeps
+            # retrying until the account exists. Only stopping the whole
+            # backend session can interrupt it.
+            attempt = 0
+            while True:
+                attempt += 1
+                try:
+                    if attempt == 1:
+                        _emit(f"[Account {slot}/{count}] Generating guest credentials ({prefix}_)...")
+                    else:
+                        _emit(f"[RETRY] [Account {slot}/{count}] Attempt #{attempt} - trying until this account is 100% created...")
+                    acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
+                    if acc:
+                        _emit(f"[OK] [Account {slot}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
+                        return acc
+                except Exception as _w_exc:
+                    _emit(f"[WARN] [Account {slot}/{count}] Attempt #{attempt} error: {_w_exc}")
+                backoff = min(45.0, 6.0 * attempt)
+                _emit(f"[WARN] [Account {slot}/{count}] Attempt #{attempt} failed (server busy / rate limit) - retrying in {backoff:.0f}s. Will keep trying until 100% created.")
+                time.sleep(backoff)
 
         max_workers = min(max(1, count), 4)
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
@@ -1116,11 +1132,12 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        # Top-up pass: a squad must reach its full size whenever the server
-        # allows. Retry ONLY the missing slots in slower, smaller waves with
-        # long gaps so the 4th player never silently vanishes.
+        # Top-up pass: a squad must reach its FULL size - 100% - no matter
+        # how long it takes. Retry ONLY the missing slots in slower, smaller
+        # waves with long gaps, in UNLIMITED rounds, so the 4th player never
+        # silently vanishes. The loop only exits when len(results) == count.
         top_up_round = 0
-        while len(results) < count and top_up_round < 2:
+        while len(results) < count:
             top_up_round += 1
             missing = count - len(results)
             _emit(f"[TOP-UP] Squad incomplete ({len(results)}/{count}) - regenerating {missing} account(s) (round {top_up_round})...")
@@ -1133,10 +1150,11 @@ class AccountGenerator:
                             results.append(acc)
                     except Exception:
                         pass
-            if len(results) < count and top_up_round < 2:
-                time.sleep(8.0)
+            if len(results) < count:
+                _emit(f"[TOP-UP] Still {len(results)}/{count} - pausing 15s, then trying again until 100% created...")
+                time.sleep(15.0)
 
-        _emit(f"Generated {len(results)}/{count} DZ accounts successfully.")
+        _emit(f"Generated {len(results)}/{count} DZ accounts successfully (100% complete).")
         return results
 
 
