@@ -4133,6 +4133,8 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                         _now_qcd = time.time()
                         ts['queue_cooldown_at'] = _now_qcd
                         ts['last_cooldown_rx_at'] = _now_qcd
+                        if not ts.get('queue_cooldown_seen'):
+                            print_info(f'[QUEUE] Server busy (err-9 cooldown) - {uid_str} will retry automatically...')
                         ts['queue_cooldown_seen'] = True
                 return False
             if _err_code == (33178 ^ 47808) + -15193 and uid_str == ldr_uid and is_creating:
@@ -4769,6 +4771,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         async with ts['lock']:
                             ts['queue_acked'] = False
                             ts['queue_ack_event'] = asyncio.Event()
+                            ts['sm_resend_count'] = 0
                         sm = start_match_team(int(oid), current_key, current_iv, region=account_region)
                         if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
                             _writer_ref['w'].write(sm)
@@ -4873,18 +4876,22 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 async with ts['lock']:
                                     ts['search_started_at'] = now_cd
                                 last_start_sent_at = time.time()
-                        elif 2.5 <= _q_age < 8.0 and ts.get(bytes([(ll111lIl11 ^ 206) - 38 & 255 for ll111lIl11 in [86, 69, 87, 69, 90, 84, 75, 87, 93, 75, 69, 88, 91, 71, 64]]).decode('utf-8')) != my_epoch:
+                        elif 2.5 <= _q_age < 10.5 and int(ts.get('sm_resend_count', 0)) < 3:
+                            ts['sm_resend_count'] = int(ts.get('sm_resend_count', 0)) + 1
                             ts['resent_sm_epoch'] = my_epoch
                             oid = current_account_data.get(bytes([(l1lIII11lI1IlI ^ 197) - 5 & 255 for l1lIII11lI1IlI in [163, 173, 173, 177, 191, 182, 188, 161, 171, 172]]).decode('utf-8'), own_id_num) if current_account_data else own_id_num
+                            async with ts['lock']:
+                                ts['ready_seq'] = int(ts.get(bytes([(l11ll1lIll ^ 136) - 14 & 255 for l11ll1lIll in [8, 251, 231, 250, 15, 229, 9, 251, 247]]).decode('utf-8'), 0)) + 1
                             try:
                                 if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
                                     _writer_ref['w'].write(ready_for_game(int(oid), current_key, current_iv, region=account_region))
                                     _writer_ref['w'].write(start_match_team(int(oid), current_key, current_iv, region=account_region))
                                     await _writer_ref['w'].drain()
+                                    print_info(f"[QUEUE] No server ACK yet -> re-sent ready+start-match ({ts.get('sm_resend_count', 0)}/3) [{uid_str}]")
                             except Exception:
                                 pass
                             last_start_sent_at = time.time()
-                        elif _q_age >= 8.0:
+                        elif _q_age >= 10.5:
                             await _trigger_squad_restart(ts, bytes([(llIl1I11Il11 ^ 233) - 36 & 255 for llIl1I11Il11 in [155, 122, 173, 189, 190, 189, 189, 173, 124, 112, 96, 112, 96, 173, 140, 142, 134, 173, 184, 139, 173, 127, 96, 111, 112, 100, 121, 97, 100, 123, 98, 173, 113, 96, 108, 120]]).decode('utf-8'), rotate_leader=True)
                             break
                 except Exception as e:
@@ -5349,6 +5356,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             _f4 = _d03.get(bytes([(l1lI111I1l ^ 209) - 24 & 255 for l1lI111I1l in [157]]).decode('utf-8'), {}).get(bytes([(IllII1I111II1l ^ 139) - 19 & 255 for IllII1I111II1l in [252, 255, 12, 255]]).decode('utf-8')) if isinstance(_d03, dict) else None
                             if TEAM_MODE:
                                 if isinstance(_d03, dict) and (bytes([(IlIl1I1I1I1II ^ 137) - 40 & 255 for IlIl1I1I1I1II in [213]]).decode('utf-8') in _d03 or bytes([(l1I1I11l1 ^ 176) - 31 & 255 for l1I1I11l1 in [228]]).decode('utf-8') in _d03):
+                                    if not ts.get('queue_acked'):
+                                        print_info(f'[QUEUE] Server ACK received - {uid_str} squad queued, waiting for match dispatch...')
                                     ts['queue_acked'] = True
                                     ts['queue_cooldown_at'] = 0.0
                                     _qaev = ts.get(bytes([(Illl11l11Il ^ 124) - 25 & 255 for Illl11l11Il in [246, 242, 2, 242, 2, 4, 6, 0, 248, 4, 2, 243, 2, 251, 241]]).decode('utf-8'))
@@ -5358,6 +5367,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     _now_qcd2 = time.time()
                                     ts['queue_cooldown_at'] = _now_qcd2
                                     ts['last_cooldown_rx_at'] = _now_qcd2
+                                    if not ts.get('queue_cooldown_seen'):
+                                        print_info(f'[QUEUE] Server busy (queue cooldown) - {uid_str} will retry automatically...')
                                     ts['queue_cooldown_seen'] = True
                             elif _f3 is not None and _f4 is None:
                                 await asyncio.sleep(0.8)
@@ -5403,6 +5414,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             if bytes([(llIlIllII1II ^ 159) - 3 & 255 for llIlIllII1II in [167]]).decode('utf-8') in res and bytes([(lIll1I111 ^ 17) - 16 & 255 for lIll1I111 in [101, 96, 149, 96]]).decode('utf-8') in res['5']:
                                 block_val = res['5']['data'].get(bytes([(Il1lIlIIlIl ^ 227) - 40 & 255 for Il1lIlIIlIl in [186]]).decode('utf-8'), {}).get(bytes([(lll1l1I11 ^ 171) - 34 & 255 for lll1l1I11 in [45, 40, 61, 40]]).decode('utf-8'))
                             effective = match_account_id or account_id or bytes([(IlIIIlIll1I ^ 113) - 38 & 255 for IlIIIlIll1I in [25, 27, 244, 25, 4, 11]]).decode('utf-8')
+                            if not (token and udp_key and match_code and server_ip_port):
+                                print_warning(f'[MATCH?] Dispatch packet skipped - missing fields (code={bool(match_code)}, ip={bool(server_ip_port)}, key={bool(udp_key)}, token={bool(token)}, len={pl})')
                             if token and udp_key and match_code and server_ip_port:
                                 print_success(f'[MATCH FOUND] [{_grp_lbl}] {uid_str} ({current_search_region}) -> connecting UDP...')
                                 async with ts['lock']:
