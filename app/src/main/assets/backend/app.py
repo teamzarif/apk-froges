@@ -2222,6 +2222,7 @@ _TERMINAL_HELP = """\
   history [n]                 Show portal users' guild records (default 25)
   pause all                   Pause every account worker
   resume all                  Resume every paused account worker
+  stop bots                   Stop every running bot worker (console stays on)
   restart teams               Restart all squad team accounts
   refresh clans               Force-refresh live clan info for all clans
   clear logs                  Clear the engine log buffer
@@ -2244,6 +2245,11 @@ _TERMINAL_HELP = """\
   notice clear                Clear all notices
   setup                       Re-run startup setup (Region -> Accounts -> Clan ID)
   exit | quit                 Stop the backend cleanly
+
+  QUICK KEYS (numeric aliases, same as the quick chips):
+  1 = setup (squad)           2 = add accounts          3 = status
+  4 = pause all               5 = resume all            6 = stop bots
+  0 = exit
 ===============================================================
 """
 
@@ -2338,6 +2344,25 @@ async def _terminal_execute(line: str) -> None:
         return
     cmd = parts[0].lower()
     args = parts[1:]
+    # Numeric quick-command aliases (the WebView quick chips send 0-6):
+    # 1 SQUAD | 2 ADD ACC | 3 STATUS | 4 PAUSE | 5 RESUME | 6 STOP BOTS | 0 EXIT
+    if cmd == '3':
+        cmd, args = 'status', []
+    elif cmd == '4':
+        cmd, args = 'pause', ['all']
+    elif cmd == '5':
+        cmd, args = 'resume', ['all']
+    elif cmd == '0':
+        cmd, args = 'exit', []
+    elif cmd == '6':
+        _stop_all_bots()
+        return
+    elif cmd == '1':
+        await _run_setup_and_start()
+        return
+    elif cmd == '2':
+        await _add_accounts_flow()
+        return
     if cmd in ('help', '?'):
         print(_TERMINAL_HELP)
     elif cmd in ('exit', 'quit'):
@@ -2345,7 +2370,7 @@ async def _terminal_execute(line: str) -> None:
     elif cmd == 'status':
         accounts = bot_state.accounts
         workers = getattr(bot_state, 'account_workers', {})
-        paused = sum(1 for a in accounts.values() if a.get('paused'))
+        paused = sum(1 for u in accounts if bot_state.is_paused(str(u)))
         print_info(
             f'Accounts={len(accounts)} | Workers={len(workers)} | Paused={paused} | '
             f'Matches={bot_state.total_matches}'
@@ -2396,6 +2421,8 @@ async def _terminal_execute(line: str) -> None:
         else:
             print_info('Engine tuning: ' + _terminal_engine_values())
             print_info('Usage: engine set <max> <idle_sec> <search_sec> <token_ttl> <new_match_delay>')
+    elif cmd == 'stop' and args and args[0].lower() == 'bots':
+        _stop_all_bots()
     elif cmd == 'pause' and args and args[0].lower() == 'all':
         for uid in list(bot_state.accounts.keys()):
             bot_state.toggle_pause(uid, True)
@@ -2708,6 +2735,90 @@ async def _run_setup_and_start() -> None:
             print_error('No bots started. Type "setup" to retry, or "help" for commands.')
     else:
         print_warning('Setup finished without accounts - engine idle. Type "setup" to retry, or "help" for commands.')
+
+
+def _stop_all_bots() -> int:
+    """Cancel every running account worker but keep the console alive."""
+    stopped = 0
+    for uid, task in list(bot_state.account_workers.items()):
+        try:
+            task.cancel()
+        except Exception:
+            pass
+        bot_state.account_workers.pop(uid, None)
+        try:
+            bot_state.update_status(str(uid), 'STOPPED', None)
+        except Exception:
+            pass
+        stopped += 1
+    print_success(f'Stopped {stopped} bot worker(s). Engine console stays active.')
+    return stopped
+
+
+async def _add_accounts_flow() -> None:
+    """ADD ACC quick command: region -> count -> clan id -> generate -> start."""
+    loop = asyncio.get_running_loop()
+
+    async def _ask(prompt):
+        raw = await loop.run_in_executor(None, input, prompt)
+        return str(raw or '').strip()
+
+    print_info('ADD ACCOUNTS - pick region:')
+    print('  1. Bangladesh(BD)')
+    print('  2. India(IN)')
+    region = None
+    while region is None:
+        raw = await _ask('Region select - type 1 or 2 and send: ')
+        if raw in ('1', 'bd', 'bangladesh'):
+            region = 'BD'
+        elif raw in ('2', 'in', 'india'):
+            region = 'IN'
+        else:
+            print_error(f'Invalid "{raw}" - reply 1 for Bangladesh(BD) or 2 for India(IN).')
+    print_success(f'Region selected: {region}')
+
+    count = None
+    while count is None:
+        raw = await _ask('How many guest accounts? (1-12): ')
+        if raw.isdigit() and 1 <= int(raw) <= 12:
+            count = int(raw)
+        else:
+            print_error(f'Invalid "{raw}" - enter a number between 1 and 12.')
+
+    clan_id = ''
+    teams_now = load_all_team_files()
+    for t in reversed(teams_now):
+        cid = str(t.get('clan_id') or '').strip()
+        if cid:
+            clan_id = cid
+            print_info(f'Using existing Guild Clan ID: {clan_id}')
+            break
+    while not clan_id:
+        raw = await _ask('Enter Guild Clan ID (digits only) and send: ')
+        digits = str(raw).replace(' ', '')
+        if digits.isdigit():
+            clan_id = digits
+        else:
+            print_error(f'Invalid "{raw}" - Clan ID must be numeric digits only.')
+    print_success(f'Guild Clan ID set: {clan_id}')
+
+    print_info(f'Generating {count} guest account(s) in {region}. This can take a while, please wait...')
+    try:
+        records = await asyncio.to_thread(
+            AccountGenerator.generate_batch, count, region, 'JXE', True, _wizard_progress
+        )
+    except Exception as exc:
+        print_error(f'Generation error: {exc}')
+        records = []
+    records = [r for r in (records or []) if isinstance(r, dict) and r.get('uid') and r.get('password')]
+    if not records:
+        print_error('No accounts were created - nothing to add.')
+        return
+    print_success(f'Created {len(records)} account(s). Starting bots...')
+    group_id = save_team_file(clan_id, region, records, group_id=None)
+    team = {'group_id': group_id, 'region': region, 'clan_id': clan_id, 'accounts': records}
+    started = _restart_team_accounts(team)
+    print_success(f'Squad {group_id}: {started} bot(s) online (Region: {region} | Clan: {clan_id}).')
 
 
 async def main():
