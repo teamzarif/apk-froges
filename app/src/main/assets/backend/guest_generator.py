@@ -1096,29 +1096,34 @@ class AccountGenerator:
             # would otherwise sleep for minutes before even starting).
             eff_idx = idx if stagger is None else stagger
             if eff_idx > 1:
-                time.sleep((eff_idx - 1) * 2.5)
+                delay = (eff_idx - 1) * 2.5
+                _emit(f"[Account {slot} of {count}] Staggered start in {delay:.1f}s (server rate-limit pacing)...")
+                time.sleep(delay)
             # UNLIMITED RETRY: a slot only counts as done when its account is
             # 100% created (register -> token -> MajorRegister -> MajorLogin ->
             # activation). The worker NEVER gives up: after every failure it
             # backs off longer (rate limit / server busy friendly) and keeps
             # retrying until the account exists. Only stopping the whole
             # backend session can interrupt it.
+            # NOTE: progress messages deliberately avoid the "N/M" pattern -
+            # the app UI counts creations ONLY from [PROGRESS] messages, so
+            # showing "Account 4 of 4" here can never fake a finished squad.
             attempt = 0
             while True:
                 attempt += 1
                 try:
                     if attempt == 1:
-                        _emit(f"[Account {slot}/{count}] Generating guest credentials ({prefix}_)...")
+                        _emit(f"[Account {slot} of {count}] Generating guest credentials ({prefix}_)...")
                     else:
-                        _emit(f"[RETRY] [Account {slot}/{count}] Attempt #{attempt} - trying until this account is 100% created...")
+                        _emit(f"[RETRY] [Account {slot} of {count}] Attempt #{attempt} - trying until this account is 100% created...")
                     acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
                     if acc:
-                        _emit(f"[OK] [Account {slot}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
+                        _emit(f"[OK] [Account {slot} of {count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
                         return acc
                 except Exception as _w_exc:
-                    _emit(f"[WARN] [Account {slot}/{count}] Attempt #{attempt} error: {_w_exc}")
+                    _emit(f"[WARN] [Account {slot} of {count}] Attempt #{attempt} error: {_w_exc}")
                 backoff = min(45.0, 6.0 * attempt)
-                _emit(f"[WARN] [Account {slot}/{count}] Attempt #{attempt} failed (server busy / rate limit) - retrying in {backoff:.0f}s. Will keep trying until 100% created.")
+                _emit(f"[WARN] [Account {slot} of {count}] Attempt #{attempt} failed (server busy / rate limit) - retrying in {backoff:.0f}s. Will keep trying until 100% created.")
                 time.sleep(backoff)
 
         max_workers = min(max(1, count), 4)
@@ -1129,6 +1134,9 @@ class AccountGenerator:
                     acc = fut.result()
                     if acc:
                         results.append(acc)
+                        # The ONLY place that reports an "N/M" count to the UI,
+                        # so the on-screen progress matches real creations 1:1.
+                        _emit(f"[PROGRESS] {len(results)}/{count} account(s) created.")
                 except Exception:
                     pass
 
@@ -1142,12 +1150,13 @@ class AccountGenerator:
             missing = count - len(results)
             _emit(f"[TOP-UP] Squad incomplete ({len(results)}/{count}) - regenerating {missing} account(s) (round {top_up_round})...")
             with ThreadPoolExecutor(max_workers=min(missing, 2)) as pool:
-                futures = [pool.submit(_worker, 50 + i + top_up_round * 10, label=i + 1, stagger=i + 1) for i in range(missing)]
+                futures = [pool.submit(_worker, 50 + i + top_up_round * 10, label=f"R{i + 1}", stagger=i + 1) for i in range(missing)]
                 for fut in as_completed(futures):
                     try:
                         acc = fut.result()
                         if acc:
                             results.append(acc)
+                            _emit(f"[PROGRESS] {len(results)}/{count} account(s) created.")
                     except Exception:
                         pass
             if len(results) < count:
