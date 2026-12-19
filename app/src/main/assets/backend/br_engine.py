@@ -764,6 +764,105 @@ def reset_team_search_state(group_id: Optional[str]=None):
     IIII1lI1IlI['server_in_match_hold'] = False
     return IIII1lI1IlI
 
+
+def reset_team_cycle_state(group_id: Optional[str]=None):
+    """Full reset of ONE squad group's cycle state (peers, members, leader).
+
+    Used when a squad is relaunched from the terminal/app (stop -> start for a
+    single team). Bumps the epoch so any still-running coordinator from the old
+    cycle exits via its epoch guard, then clears every roster/queue/search
+    field so the next cycle starts exactly like a fresh boot.
+    """
+    ts = _get_team_state(group_id)
+    async def _do_reset():
+        async with ts['lock']:
+            ts['epoch'] = int(ts.get('epoch', 0)) + 1
+            ts['peers'].clear()
+            ts['searching'] = False
+            ts['search_started_at'] = None
+            ts['queue_acked'] = False
+            ts['queue_cooldown_at'] = 0.0
+            ts['queue_cooldown_seen'] = False
+            ts['err9_started_at'] = 0.0
+            ts['err9_rotations'] = 0
+            ts['err9_retry_count'] = 0
+            ts['server_in_match_hold'] = False
+            ts['resent_sm_epoch'] = -1
+            ts['team_code'] = None
+            ts['team_creating'] = False
+            ts['invites_sent'] = False
+            ts['pk_code'] = None
+            ts['last_accept'] = {}
+            ts['known_uids'] = set()
+            ts['fixed_leader'] = None
+            ts['leader_uid'] = None
+        async with ts['members_lock']:
+            ts['members'].clear()
+            ts.setdefault('confirmed_members', set()).clear()
+            ts.setdefault('ready_members', set()).clear()
+        reset_team_search_state(group_id)
+    try:
+        try:
+            _loop = asyncio.get_running_loop()
+        except RuntimeError:
+            _loop = None
+        if _loop is not None:
+            asyncio.ensure_future(_do_reset())
+            return True
+        try:
+            _loop = asyncio.get_event_loop_policy().new_event_loop()
+        except Exception:
+            _loop = None
+        if _loop is not None:
+            try:
+                _loop.run_until_complete(_do_reset())
+                return True
+            finally:
+                _loop.close()
+        return False
+    except Exception:
+        # Fallback: synchronous best-effort reset (no running loop yet).
+        try:
+            ts['peers'].clear()
+            ts['members'].clear()
+            ts['known_uids'] = set()
+            ts['fixed_leader'] = None
+            ts['leader_uid'] = None
+            ts['epoch'] = int(ts.get('epoch', 0)) + 1
+            ts['queue_cooldown_at'] = 0.0
+            ts['queue_cooldown_seen'] = False
+            ts['err9_started_at'] = 0.0
+            ts['err9_rotations'] = 0
+            ts['err9_retry_count'] = 0
+            ts['searching'] = False
+            ts['search_started_at'] = None
+            ts['queue_acked'] = False
+            ts['server_in_match_hold'] = False
+            ts['team_code'] = None
+            ts['team_creating'] = False
+            ts['invites_sent'] = False
+            ts['pk_code'] = None
+            return True
+        except Exception:
+            return False
+
+
+def reset_all_team_states():
+    """App-level STOP/RESTART cleanup: wipe every squad group's cycle state.
+
+    Cancels stale roster bookkeeping (members / confirmed / ready sets, leader
+    and known_uids) left over from a previous run so a fresh START rebuilds
+    squads from scratch, exactly like the reference APK does on engine restart.
+    """
+    count = 0
+    for gid in list(_team_states.keys()):
+        try:
+            if reset_team_cycle_state(gid):
+                count += 1
+        except Exception:
+            pass
+    return count
+
 async def _trigger_squad_restart(ts: dict, reason: str='Squad restart', rotate_leader: bool=False):
     if 82 * 82 + 5 < 0:
         ll11IIlI1l = b'\xb7}\xbcW\x9c\xfa\x1b\xedi\x1f\xb2\xb2'
@@ -4710,6 +4809,10 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     except asyncio.TimeoutError:
                         pass
             hb_task = asyncio.create_task(heartbeat_loop())
+            # Pre-initialise so a mid-invite exception cannot leave this
+            # undefined (NameError) and silently kill the coordinator without
+            # triggering the incomplete-squad rebuild below.
+            final_cnt = 0
             try:
                 invite_start = time.time()
                 cycle = (92601 ^ 9338) + -85443

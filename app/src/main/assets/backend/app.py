@@ -1918,9 +1918,14 @@ def _restart_team_accounts(t: dict) -> int:
     ll1II1l1lIII1 = str(t.get(bytes([(II1I111lII1lI ^ 32) - 8 & 255 for II1I111lII1lI in [75, 84, 73, 86, 71, 81, 76]]).decode('utf-8')) or '')
     I1IlIIIll1l = str(t.get(bytes([(lIIIllIIIlI11l ^ 209) - 15 & 255 for lIIIllIIIlI11l in [167, 80, 175, 85, 174, 191, 169, 162]]).decode('utf-8')) or ll1II1l1lIII1 or bytes([(lII11IIIl ^ 71) - 23 & 255 for lII11IIIl in [60, 59, 58, 63, 203, 196, 204]]).decode('utf-8'))
     try:
-        br_engine.reset_team_search_state(I1IlIIIll1l)
+        # Full single-squad cycle reset (roster + leader + queue flags), not
+        # just the search counters, so the relaunched squad is rebuilt cleanly.
+        br_engine.reset_team_cycle_state(I1IlIIIll1l)
     except Exception:
-        pass
+        try:
+            br_engine.reset_team_search_state(I1IlIIIll1l)
+        except Exception:
+            pass
     IIIl1l1llllI1 = (90458 ^ 45615) + -119669
     for IIIIIIIII11ll1 in t.get(bytes([(l11IlIllI11II ^ 215) - 21 & 255 for l11IlIllI11II in [161, 175, 175, 83, 93, 84, 94, 95]]).decode('utf-8'), []):
         II1I1l1111Il = str(IIIIIIIII11ll1.get(bytes([(I1IIllIlllI1I ^ 204) - 8 & 255 for I1IIllIlllI1I in [177, 189, 160]]).decode('utf-8')) or '')
@@ -2834,6 +2839,15 @@ def _stop_all_bots() -> int:
         except Exception:
             pass
         stopped += 1
+    # APK-reference behaviour: a full STOP wipes the squad cycle state
+    # (peers/members/leader/known_uids/queue flags) so the next START rebuilds
+    # every squad from a clean slate instead of inheriting stale rosters.
+    try:
+        _reset_n = br_engine.reset_all_team_states()
+        if _reset_n:
+            print_info(f'Reset {_reset_n} squad state(s) — next start begins a fresh team cycle.')
+    except Exception:
+        pass
     print_success(f'Stopped {stopped} bot worker(s). Engine console stays active.')
     return stopped
 
