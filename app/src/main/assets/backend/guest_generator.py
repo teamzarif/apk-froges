@@ -507,8 +507,9 @@ class GarenaClient:
             time.sleep(0.5 * (att + 1))
         return None
 
-    def grant_token(self, uid: int, password: str, gop_url: str, app_version: str, retries: int = 3) -> Optional[Dict[str, Any]]:
+    def grant_token(self, uid: int, password: str, gop_url: str, app_version: str, retries: int = 4) -> Optional[Dict[str, Any]]:
         url = Config.URL_TOKEN_GRANT
+        global _LAST_REG_AT, _REG_COOLDOWN_UNTIL
         body = {
             "uid": uid,
             "password": password,
@@ -518,6 +519,16 @@ class GarenaClient:
             "response_type": "token",
         }
         for att in range(retries):
+            # token:grant hits the SAME host (100067.connect.garena.com) as
+            # guest:register, so it shares the same per-IP rate budget — pace
+            # it with the global registration lock or concurrent batches trip
+            # 429 on the last account of a 4-account batch.
+            with _REG_LOCK:
+                now = time.time()
+                wait_until = max(_LAST_REG_AT + _REG_MIN_GAP + random.uniform(0.1, 0.4), _REG_COOLDOWN_UNTIL)
+                if wait_until > now:
+                    time.sleep(wait_until - now)
+                _LAST_REG_AT = time.time()
             headers = {
                 "Host": "100067.connect.garena.com",
                 "Accept": "application/json",
@@ -535,7 +546,15 @@ class GarenaClient:
                         return data
                     self.last_error = f"token:grant bad body: {rj}"
                 elif resp.status_code == 429:
-                    time.sleep(3.0 * (att + 1))
+                    ra = resp.headers.get("Retry-After")
+                    try:
+                        wait_s = max(6.0, min(60.0, float(ra))) if ra else min(30.0, 6.0 * (att + 1))
+                    except Exception:
+                        wait_s = 8.0 * (att + 1)
+                    with _REG_LOCK:
+                        _REG_COOLDOWN_UNTIL = max(_REG_COOLDOWN_UNTIL, time.time() + wait_s)
+                    self.last_error = f"token:grant 429 too_many_requests (cooldown {wait_s:.0f}s)"
+                    time.sleep(wait_s)
                     continue
                 else:
                     self.last_error = f"token:grant HTTP {resp.status_code}: {resp.text[:120]}"
@@ -583,6 +602,15 @@ class GarenaClient:
                             return cand
                         body_low = resp.text.lower()
                         self.last_error = f"MajorRegister HTTP {resp.status_code}: {resp.text[:100]}"
+                        if resp.status_code == 429:
+                            ra = resp.headers.get("Retry-After")
+                            try:
+                                wait429 = max(4.0, min(30.0, float(ra))) if ra else 5.0
+                            except Exception:
+                                wait429 = 5.0
+                            self.last_error = f"MajorRegister 429 rate limited, waiting {wait429:.0f}s"
+                            time.sleep(wait429)
+                            continue
                         if "dirty" in body_low or "exist" in body_low or "invalid" in body_low:
                             dirty_name = True
                             break
@@ -771,7 +799,7 @@ class AccountGenerator:
         release_v, game_version, login_url, gop_url, app_version = fetch_version_config(region, api.session)
         lang = Config.REGION_LANG.get(region.upper(), "en")
 
-        for _attempt in range(2):
+        for _attempt in range(3):
             try:
                 password = custom_password or generate_password()
 
@@ -780,8 +808,8 @@ class AccountGenerator:
                 if not uid:
                     if callback and api.last_error:
                         callback(f"[WARN] {api.last_error}")
-                    if "429" in api.last_error:
-                        break
+                    # No break on 429: the next attempt waits out the global
+                    # cooldown inside the pacing lock, so keep trying.
                     continue
 
                 # 2. Token Grant
@@ -999,6 +1027,8 @@ class AccountGenerator:
             except Exception:
                 time.sleep(0.1)
 
+        if callback and api.last_error:
+            callback(f"[FAIL] Last error: {api.last_error}")
         return None
 
     @classmethod
@@ -1025,16 +1055,22 @@ class AccountGenerator:
         _emit(f"Initializing DZ {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int) -> Optional[Dict[str, Any]]:
-            _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
-            acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
-            if acc:
-                _emit(f"[OK] [Account {idx}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
-                return acc
-            _emit(f"[WARN] [Account {idx}/{count}] Generation failed, retrying...")
-            retry_acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
-            if retry_acc:
-                _emit(f"[OK] [Account {idx}/{count}] Created: {retry_acc.get('name')} | UID: {retry_acc.get('uid')}")
-                return retry_acc
+            if idx > 1:
+                # Stagger account starts so the whole per-account pipeline
+                # (register -> grant -> MajorRegister -> MajorLogin) never
+                # bursts onto the login hosts from 4 threads at once.
+                time.sleep((idx - 1) * 1.5)
+            for _w_att in range(3):
+                _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
+                acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
+                if acc:
+                    _emit(f"[OK] [Account {idx}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
+                    return acc
+                if _w_att < 2:
+                    backoff = 5.0 * (_w_att + 1)
+                    _emit(f"[WARN] [Account {idx}/{count}] Generation failed, retrying in {backoff:.0f}s...")
+                    time.sleep(backoff)
+            _emit(f"[FAIL] [Account {idx}/{count}] Could not create account after 3 attempts (server busy / rate limit).")
             return None
 
         max_workers = min(max(1, count), 4)
