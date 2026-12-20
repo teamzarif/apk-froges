@@ -271,7 +271,13 @@ class PythonRuntimeManager(
 ) {
   suspend fun initializeRuntime(): RuntimeInfo {
     val info = pythonBridge.ensureInitialized()
-    return info.copy(workingDir = backendRepository.backendDir.absolutePath)
+    val backendDir = backendRepository.backendDir.absolutePath
+    // ensureInitialized() has no working dir yet, so get_runtime_info("")
+    // always reported entry_point = "None" ("Launching backend entry point:
+    // None" in the console). Resolve the real entry adapter against the
+    // synced backend directory instead.
+    val entryPoint = if (java.io.File(backendDir, "main.py").isFile) "main.py" else info.entryPoint
+    return info.copy(workingDir = backendDir, entryPoint = entryPoint)
   }
 
   fun syncBackendSources(forceOverwriteScripts: Boolean): BackendRepository.SyncResult {

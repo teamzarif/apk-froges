@@ -4961,6 +4961,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         await _trigger_squad_restart(ts, f'Unconfirmed squad ({conf_cnt}/{TEAM_SIZE}) -> auto-rebuilding team', rotate_leader=True)
                     return
             search_logged = False
+            _live_hold_logged = False
             incomplete_since = None
             last_start_sent_at = 0.0
             while _team_active['flag'] and ts.get(bytes([(l1I1III11l ^ 120) - 30 & 255 for l1I1III11l in [251, 246, 245, 249, 254]]).decode('utf-8')) == my_epoch:
@@ -4987,6 +4988,39 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         continue
                     incomplete_since = None
                     now_t = time.time()
+                    # Hold-while-live-match (MAX_CONCURRENT_MATCHES == 0): after a
+                    # match is dispatched the bots stay inside the live match for
+                    # its full duration (~8-9 min). The server answers every
+                    # start-match with err-9 while an account is occupied, and the
+                    # escalation ladder used to spin that into leader rotations +
+                    # 3 squad rebuilds + session refresh + repeat for the WHOLE
+                    # match (9+ rebuild cycles in the field). Hold the search
+                    # until every squad bot's live match has ended instead - the
+                    # match-end path re-queues automatically right after.
+                    if MAX_CONCURRENT_MATCHES <= 0:
+                        _live_hold = await _get_match_count(uid_str) > 0
+                        if not _live_hold:
+                            async with ts['lock']:
+                                _pids_h0 = list(ts['peers'].keys())
+                            for _pq0 in _pids_h0:
+                                if await _get_match_count(_pq0) > 0:
+                                    _live_hold = True
+                                    break
+                        if _live_hold:
+                            async with ts['lock']:
+                                ts['searching'] = False
+                                ts['search_started_at'] = None
+                                ts['queue_cooldown_at'] = 0.0
+                                ts['queue_cooldown_seen'] = False
+                            _search_started_at['t'] = None
+                            search_logged = False
+                            last_start_sent_at = 0.0
+                            if not _live_hold_logged:
+                                print_info('[SQUAD] Squad busy in live match -> holding search until match ends (err-9 while busy is expected)...')
+                                _live_hold_logged = True
+                            await asyncio.sleep(2.0)
+                            continue
+                    _live_hold_logged = False
                     if not ts.get(bytes([(IIlIllI11ll ^ 155) - 40 & 255 for IIlIllI11ll in [0, 22, 18, 1, 16, 11, 10, 13, 20]]).decode('utf-8')):
                         oid = current_account_data.get(bytes([(l1Illl1I1l ^ 179) - 32 & 255 for l1Illl1I1l in [50, 48, 48, 60, 38, 61, 39, 204, 58, 55]]).decode('utf-8'), own_id_num) if current_account_data else own_id_num
                         try:
@@ -5103,6 +5137,24 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             _err9_t0 = float(ts.get('err9_started_at', 0.0) or 0.0)
                             _err9_age = (time.time() - _err9_t0) if (_cd_at > 0.0 and _err9_t0 > 0.0) else 0.0
                             if _cd_at > 0.0 and _err9_age >= 60.0:
+                                if _any_live_match:
+                                    # err-9 while the squad still has a live match
+                                    # means the accounts are simply occupied in the
+                                    # running match. Rotating leaders / rebuilding /
+                                    # refreshing sessions cannot fix that and only
+                                    # churns reconnects for the whole match duration
+                                    # (defense-in-depth: the search-loop hold above
+                                    # normally prevents ever reaching this point).
+                                    # Reset the escalation window and wait - the
+                                    # match-end path re-queues automatically.
+                                    ts['err9_started_at'] = time.time()
+                                    ts['err9_retry_count'] = 0
+                                    if not ts.get('err9_live_hold_logged'):
+                                        ts['err9_live_hold_logged'] = True
+                                        print_info('[QUEUE] err-9 while squad busy in live match -> holding squad (no rebuild) until match ends...')
+                                    await asyncio.sleep(2.0)
+                                    continue
+                                ts['err9_live_hold_logged'] = False
                                 _rot9 = int(ts.get('err9_rotations', 0) or 0)
                                 if _rot9 < 3:
                                     ts['err9_rotations'] = _rot9 + 1
@@ -5788,6 +5840,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     _ts['err9_started_at'] = 0.0
                                     _ts['err9_rotations'] = 0
                                     _ts['err9_retry_count'] = 0
+                                    _ts['err9_live_hold_logged'] = False
                                     _ts['server_in_match_hold'] = False
                                 new_match.add_done_callback(_on_match_task_done)
                                 register_match_task(uid_str, new_match)
