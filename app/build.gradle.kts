@@ -1,4 +1,8 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.text.SimpleDateFormat
+import java.util.Base64
+import java.util.Date
+import java.util.Locale
 
 plugins {
   alias(libs.plugins.android.application)
@@ -23,7 +27,7 @@ android {
     // Minutes since 2026-01-01 00:00 UTC: grows on every build (CI or local),
     // never resets, and fits in an Int for thousands of years.
     versionCode = ((System.currentTimeMillis() / 60000L) - 29453760L).toInt().coerceAtLeast(1)
-    versionName = "1.0." + java.text.SimpleDateFormat("yyMMddHHmm", java.util.Locale.US).format(java.util.Date())
+    versionName = "1.0." + SimpleDateFormat("yyMMddHHmm", Locale.US).format(Date())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -50,7 +54,7 @@ android {
       val ksFile = file("${rootDir}/debug.keystore")
       val ksB64 = file("${rootDir}/debug.keystore.base64")
       if (!ksFile.exists() && ksB64.exists()) {
-        ksFile.writeBytes(java.util.Base64.getDecoder().decode(ksB64.readText().trim()))
+        ksFile.writeBytes(Base64.getDecoder().decode(ksB64.readText().trim()))
       }
       storeFile = ksFile
       storePassword = "android"
