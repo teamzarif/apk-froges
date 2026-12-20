@@ -30,14 +30,15 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Restore or generate debug keystore
+    - name: Restore permanent debug keystore (update-in-place system)
       run: |
-        if [ -f debug.keystore.base64 ]; then
-          base64 -d debug.keystore.base64 > debug.keystore
+        if [ ! -f debug.keystore.base64 ]; then
+          echo "::error::debug.keystore.base64 is missing from the repository. It keeps the APK signature constant so updates install WITHOUT uninstalling."
+          exit 1
         fi
-        if [ ! -f debug.keystore ]; then
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-        fi
+        base64 -d debug.keystore.base64 > debug.keystore
+        echo "Update-in-place keystore restored. Signature fingerprint (must never change):"
+        keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep "SHA256:" || true
 
     - name: Build Debug APK with Gradle
       run: ./gradlew assembleDebug -PincludeArm32=true
@@ -68,6 +69,12 @@ jobs:
         rm -f "$ALIGNED_PATH" "${SIGNED_PATH}.idsig"
         "$ZIPALIGN" -c -P 16 4 "$APK_PATH"
         "$APKSIGNER" verify --verbose --min-sdk-version 21 "$APK_PATH"
+
+    - name: Print APK version info (update-in-place check)
+      run: |
+        SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+        BUILD_TOOLS_DIR=$(ls -d "$SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
+        "$BUILD_TOOLS_DIR/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^package" || true
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4

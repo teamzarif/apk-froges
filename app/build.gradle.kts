@@ -17,8 +17,13 @@ android {
     applicationId = "com.aistudio.ariyanglorypro.x9k4m"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // ── Update-in-place system ─────────────────────────────────────────────
+    // versionCode must ALWAYS be >= the code of the installed APK, otherwise
+    // Android refuses the update (INSTALL_FAILED_VERSION_DOWNGRADE).
+    // Minutes since 2026-01-01 00:00 UTC: grows on every build (CI or local),
+    // never resets, and fits in an Int for thousands of years.
+    versionCode = ((System.currentTimeMillis() / 60000L) - 29453760L).toInt().coerceAtLeast(1)
+    versionName = "1.0." + java.text.SimpleDateFormat("yyMMddHHmm", java.util.Locale.US).format(java.util.Date())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -38,7 +43,16 @@ android {
       keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
+      // ── Update-in-place system ───────────────────────────────────────────
+      // Every build must use the SAME keystore (committed as
+      // debug.keystore.base64) so the signature never changes and updates
+      // install over the existing app without uninstalling.
+      val ksFile = file("${rootDir}/debug.keystore")
+      val ksB64 = file("${rootDir}/debug.keystore.base64")
+      if (!ksFile.exists() && ksB64.exists()) {
+        ksFile.writeBytes(java.util.Base64.getDecoder().decode(ksB64.readText().trim()))
+      }
+      storeFile = ksFile
       storePassword = "android"
       keyAlias = "androiddebugkey"
       keyPassword = "android"
