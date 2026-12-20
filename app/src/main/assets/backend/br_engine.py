@@ -4964,6 +4964,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             _live_hold_logged = False
             incomplete_since = None
             last_start_sent_at = 0.0
+            _stale_hold_since = None
             while _team_active['flag'] and ts.get(bytes([(l1I1III11l ^ 120) - 30 & 255 for l1I1III11l in [251, 246, 245, 249, 254]]).decode('utf-8')) == my_epoch:
                 try:
                     if bot_state.is_paused(uid_str):
@@ -5012,9 +5013,39 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 ts['search_started_at'] = None
                                 ts['queue_cooldown_at'] = 0.0
                                 ts['queue_cooldown_seen'] = False
+                                _pids_h0 = list(ts['peers'].keys())
                             _search_started_at['t'] = None
                             search_logged = False
                             last_start_sent_at = 0.0
+                            # Stale-hold escape: a counter > 0 with NO live match
+                            # task alive for any squad bot means the dispatch task
+                            # died before its cleanup could decrement (restart
+                            # race / pending-task cancel / crashed session) and
+                            # the hold would wait for a match that can never end
+                            # -> squad stuck forever. Trust the hold only while a
+                            # real match task is alive; otherwise clear the
+                            # leaked counters and resume the search.
+                            _live_uids = [str(uid_str)] + [str(_p) for _p in _pids_h0]
+                            if not any(_active_match_tasks.get(_lu) for _lu in _live_uids):
+                                if _stale_hold_since is None:
+                                    _stale_hold_since = time.time()
+                                elif time.time() - _stale_hold_since >= 12.0:
+                                    _cleared = 0
+                                    for _lu in _live_uids:
+                                        for _ in range(5):
+                                            if await _get_match_count(_lu) <= 0:
+                                                break
+                                            await _dec_match(_lu)
+                                            _cleared += 1
+                                    if _cleared:
+                                        print_warning(f'[SQUAD] Stale live-match counter cleared ({_cleared} leaked) -> no live match task running, resuming search')
+                                    _live_hold = False
+                                    _stale_hold_since = None
+                            else:
+                                _stale_hold_since = None
+                        else:
+                            _stale_hold_since = None
+                        if _live_hold:
                             if not _live_hold_logged:
                                 print_info('[SQUAD] Squad busy in live match -> holding search until match ends (err-9 while busy is expected)...')
                                 _live_hold_logged = True
