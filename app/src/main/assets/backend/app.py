@@ -2702,6 +2702,16 @@ async def _startup_setup_wizard():
 
     # STEP 2/3 - ACCOUNT STEP
     existing = _load_existing_account_records()
+    if len(existing) > _SQUAD_SIZE:
+        # accounts.json accumulates every guest ever created on this device
+        # (each account is saved the moment it is created). Reusing ALL of
+        # them would spawn one oversized team; the active squad is always the
+        # most recently created batch, so keep exactly those.
+        print_warning(
+            f'{len(existing)} saved accounts found - using only the most recent '
+            f'{_SQUAD_SIZE} (your active squad). Older leftover accounts are ignored.'
+        )
+        existing = existing[-_SQUAD_SIZE:]
     existing_count = len(existing)
     _terminal_step_clear('STEP 2/3 · ACCOUNT STEP')
     _print_panel('CHOOSE ACCOUNT MODE', [

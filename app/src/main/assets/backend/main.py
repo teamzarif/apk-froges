@@ -29,6 +29,18 @@ import app  # noqa: E402  (exposes async main() in module 'app')
 
 async def main():
     """Run the interactive DZ backend CLI until stopped or cancelled."""
+    # Defense-in-depth: cancel any guest-generation worker threads orphaned by
+    # a previous backend session in this same Python runtime, so a fresh
+    # session can never inherit a half-finished generation from the old one.
+    # (The bridge already cancels on stop; this covers crash/replacement paths.)
+    try:
+        import guest_generator as _gg
+
+        _signalled = _gg.request_generation_cancel("new backend session")
+        if _signalled:
+            print(f"[SYS] Cancelled {_signalled} orphan guest-generation worker(s) from the previous session.")
+    except Exception:
+        pass
     await app.main()
 
 

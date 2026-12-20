@@ -821,6 +821,19 @@ def stop_backend(timeout_sec=8.0):
             })
 
         _RUNTIME.stopping = True
+
+        # Guest generation workers run on asyncio.to_thread / ThreadPoolExecutor
+        # OS threads which asyncio cannot cancel. Signal them to abort NOW so a
+        # stopped backend cannot keep registering guest accounts inside the
+        # next session (duplicated squads + fake [PROGRESS] console lines).
+        try:
+            _gg = sys.modules.get("guest_generator")
+            if _gg is None:
+                import guest_generator as _gg
+            _gg.request_generation_cancel("backend stop requested")
+        except Exception:
+            pass
+
         _RUNTIME.input_queue.put(None)
         loop = _RUNTIME.loop
         thread = _RUNTIME.thread

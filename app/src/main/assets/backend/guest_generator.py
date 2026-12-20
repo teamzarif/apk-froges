@@ -129,6 +129,66 @@ _LAST_REG_AT = 0.0
 _REG_MIN_GAP = 1.6
 _REG_COOLDOWN_UNTIL = 0.0
 
+# --- Generation cancel system ---------------------------------------------
+# Guest generation runs on plain OS threads (asyncio.to_thread +
+# ThreadPoolExecutor). asyncio CANNOT cancel those threads: before this
+# system existed, a backend stop/restart left orphan generation threads
+# running. They kept registering guest accounts inside the NEXT backend
+# session (duplicated squads, fake [PROGRESS] lines in the console).
+# Fix: every batch captures the cancel epoch when it starts; every call to
+# request_generation_cancel() bumps the epoch and all older batches abort
+# at their next checkpoint (never mid-registration burst).
+_GEN_CANCEL_LOCK = threading.Lock()
+_GEN_CANCEL_EPOCH = 0
+_GEN_ACTIVE_WORKERS = 0
+_GEN_THREAD_STATE = threading.local()
+
+
+def request_generation_cancel(reason: str = "shutdown") -> int:
+    """Ask every active guest-generation worker to stop ASAP (thread-safe).
+
+    Called by the Android bridge when the backend is stopped and at every
+    new-session start. Returns the number of live generation workers that
+    were signalled (0 = nothing was running).
+    """
+    global _GEN_CANCEL_EPOCH
+    with _GEN_CANCEL_LOCK:
+        live = _GEN_ACTIVE_WORKERS
+        _GEN_CANCEL_EPOCH += 1
+    return live
+
+
+def _gen_worker_active(delta: int) -> None:
+    """Track live generation worker threads (for cancel diagnostics)."""
+    global _GEN_ACTIVE_WORKERS
+    with _GEN_CANCEL_LOCK:
+        _GEN_ACTIVE_WORKERS = max(0, _GEN_ACTIVE_WORKERS + delta)
+
+
+def _gen_thread_cancelled() -> bool:
+    """True when the generation batch running on THIS thread was cancelled.
+
+    Threads without an attached batch (CLI tools, engine-internal generators)
+    are never cancelled - safe default.
+    """
+    epoch = getattr(_GEN_THREAD_STATE, "batch_epoch", None)
+    if epoch is None:
+        return False
+    with _GEN_CANCEL_LOCK:
+        return _GEN_CANCEL_EPOCH > epoch
+
+
+def _gen_sleep(seconds: float) -> None:
+    """Interruptible sleep for generation threads: aborts within ~0.4s when
+    the calling batch has been cancelled (plain time.sleep ignores it)."""
+    remaining = float(max(0.0, seconds))
+    while remaining > 0:
+        if _gen_thread_cancelled():
+            return
+        step = min(0.4, remaining)
+        time.sleep(step)
+        remaining -= step
+
 
 def now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -485,6 +545,9 @@ class GarenaClient:
         sig = hmac.new(Config.API_SECRET_KEY.encode(), data_str.encode(), hashlib.sha256).hexdigest()
 
         for att in range(retries):
+            if _gen_thread_cancelled():
+                self.last_error = "guest:register cancelled (backend shutdown)"
+                return None
             with _REG_LOCK:
                 now = time.time()
                 wait_until = max(_LAST_REG_AT + _REG_MIN_GAP + random.uniform(0.1, 0.5), _REG_COOLDOWN_UNTIL)
@@ -492,7 +555,7 @@ class GarenaClient:
                     gap = wait_until - now
                     if gap > 2.0 and status_cb:
                         status_cb(f"[RATE LIMIT] Waiting {gap:.1f}s before next guest registration...")
-                    time.sleep(gap)
+                    _gen_sleep(gap)
                 _LAST_REG_AT = time.time()
 
             headers = {
@@ -524,13 +587,13 @@ class GarenaClient:
                     self.last_error = f"429 error_too_many_requests (cooldown {wait_s:.0f}s)"
                     if status_cb:
                         status_cb(f"[429 RATE LIMIT] Garena temporary limit, backing off {wait_s:.0f}s...")
-                    time.sleep(wait_s)
+                    _gen_sleep(wait_s)
                     continue
                 else:
                     self.last_error = f"guest:register HTTP {resp.status_code}: {_clean_body(resp.text, 120)}"
             except Exception as e:
                 self.last_error = f"guest:register err: {e}"
-            time.sleep(0.5 * (att + 1))
+            _gen_sleep(0.5 * (att + 1))
         return None
 
     def grant_token(self, uid: int, password: str, gop_url: str, app_version: str, retries: int = 4) -> Optional[Dict[str, Any]]:
@@ -545,6 +608,9 @@ class GarenaClient:
             "response_type": "token",
         }
         for att in range(retries):
+            if _gen_thread_cancelled():
+                self.last_error = "token:grant cancelled (backend shutdown)"
+                return None
             # token:grant hits the SAME host (100067.connect.garena.com) as
             # guest:register, so it shares the same per-IP rate budget — pace
             # it with the global registration lock or concurrent batches trip
@@ -553,7 +619,7 @@ class GarenaClient:
                 now = time.time()
                 wait_until = max(_LAST_REG_AT + _REG_MIN_GAP + random.uniform(0.1, 0.4), _REG_COOLDOWN_UNTIL)
                 if wait_until > now:
-                    time.sleep(wait_until - now)
+                    _gen_sleep(wait_until - now)
                 _LAST_REG_AT = time.time()
             headers = {
                 "Host": "100067.connect.garena.com",
@@ -580,13 +646,13 @@ class GarenaClient:
                     with _REG_LOCK:
                         _REG_COOLDOWN_UNTIL = max(_REG_COOLDOWN_UNTIL, time.time() + wait_s)
                     self.last_error = f"token:grant 429 too_many_requests (cooldown {wait_s:.0f}s)"
-                    time.sleep(wait_s)
+                    _gen_sleep(wait_s)
                     continue
                 else:
                     self.last_error = f"token:grant HTTP {resp.status_code}: {resp.text[:120]}"
             except Exception as e:
                 self.last_error = f"token:grant err: {e}"
-            time.sleep(0.3 * (att + 1))
+            _gen_sleep(0.3 * (att + 1))
         return None
 
     def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "DZ") -> Optional[str]:
@@ -635,7 +701,7 @@ class GarenaClient:
                             except Exception:
                                 wait429 = 5.0
                             self.last_error = f"MajorRegister 429 rate limited, waiting {wait429:.0f}s"
-                            time.sleep(wait429)
+                            _gen_sleep(wait429)
                             continue
                         if "dirty" in body_low or "exist" in body_low or "invalid" in body_low:
                             dirty_name = True
@@ -644,7 +710,7 @@ class GarenaClient:
                             break
                     except Exception as e:
                         self.last_error = f"MajorRegister err: {e}"
-                    time.sleep(0.2)
+                    _gen_sleep(0.2)
                 if dirty_name:
                     break
         return None
@@ -669,11 +735,11 @@ class GarenaClient:
                         # Be patient: several rounds with growing gaps succeed far
                         # more often than one quick failure + full re-register.
                         self.last_error = f"MajorLogin HTTP 404 ({_clean_err_body(resp.text, 120)})"
-                        time.sleep(min(6.0, 2.0 * (att + 1)))
+                        _gen_sleep(min(6.0, 2.0 * (att + 1)))
                         break
                     if resp.status_code != 200 or len(resp.content) < 40:
                         self.last_error = f"MajorLogin HTTP {resp.status_code}: {body_txt}"
-                        time.sleep(0.8 * (att + 1))
+                        _gen_sleep(0.8 * (att + 1))
                         break
                     if b"Protection Bypass" in resp.content or b"account banned" in resp.content.lower():
                         return None
@@ -836,11 +902,13 @@ class AccountGenerator:
         lang = Config.REGION_LANG.get(region.upper(), "en")
 
         for _attempt in range(3):
+            if _gen_thread_cancelled():
+                return None
             if _attempt:
                 # Give the server a breather before burning a fresh guest
                 # registration - an immediate re-register deepens the throttle
                 # and produces the same account_not_found loop again.
-                time.sleep(2.0)
+                _gen_sleep(2.0)
             try:
                 password = custom_password or generate_password()
 
@@ -1098,6 +1166,17 @@ class AccountGenerator:
         results: List[Dict[str, Any]] = []
         cb_lock = threading.Lock()
 
+        # Cancel epoch: see request_generation_cancel(). When the backend is
+        # stopped (or a new session starts) the module epoch is bumped and
+        # every worker of THIS batch aborts at its next checkpoint instead of
+        # registering accounts for a session that no longer exists.
+        with _GEN_CANCEL_LOCK:
+            my_epoch = _GEN_CANCEL_EPOCH
+
+        def _cancelled() -> bool:
+            with _GEN_CANCEL_LOCK:
+                return _GEN_CANCEL_EPOCH > my_epoch
+
         def _emit(msg: str):
             if callback:
                 with cb_lock:
@@ -1107,7 +1186,22 @@ class AccountGenerator:
         _emit(f"Initializing DZ {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int, label: Optional[int] = None, stagger: Optional[int] = None) -> Optional[Dict[str, Any]]:
+            # Wrap the real worker so cancellation state is attached to the
+            # OS thread (API-level sleeps check it) and workers are counted
+            # for shutdown diagnostics.
+            _gen_worker_active(1)
+            _GEN_THREAD_STATE.batch_epoch = my_epoch
+            try:
+                return _worker_inner(idx, label, stagger)
+            finally:
+                _GEN_THREAD_STATE.batch_epoch = None
+                _gen_worker_active(-1)
+
+        def _worker_inner(idx: int, label: Optional[int] = None, stagger: Optional[int] = None) -> Optional[Dict[str, Any]]:
             slot = label or idx
+            if _cancelled():
+                _emit(f"[CANCELLED] [Account {slot} of {count}] generation stopped (backend shutdown / new session).")
+                return None
             # Stagger account starts so the whole per-account pipeline
             # (register -> grant -> MajorRegister -> MajorLogin) never
             # bursts onto the login hosts from 4 threads at once. Top-up
@@ -1117,7 +1211,7 @@ class AccountGenerator:
             if eff_idx > 1:
                 delay = (eff_idx - 1) * 2.5
                 _emit(f"[Account {slot} of {count}] Staggered start in {delay:.1f}s (server rate-limit pacing)...")
-                time.sleep(delay)
+                _gen_sleep(delay)
             # UNLIMITED RETRY: a slot only counts as done when its account is
             # 100% created (register -> token -> MajorRegister -> MajorLogin ->
             # activation). The worker NEVER gives up: after every failure it
@@ -1129,6 +1223,9 @@ class AccountGenerator:
             # showing "Account 4 of 4" here can never fake a finished squad.
             attempt = 0
             while True:
+                if _cancelled():
+                    _emit(f"[CANCELLED] [Account {slot} of {count}] generation stopped (backend shutdown / new session).")
+                    return None
                 attempt += 1
                 try:
                     if attempt == 1:
@@ -1143,7 +1240,7 @@ class AccountGenerator:
                     _emit(f"[WARN] [Account {slot} of {count}] Attempt #{attempt} error: {_w_exc}")
                 backoff = min(45.0, 6.0 * attempt)
                 _emit(f"[WARN] [Account {slot} of {count}] Attempt #{attempt} failed (server busy / rate limit) - retrying in {backoff:.0f}s. Will keep trying until 100% created.")
-                time.sleep(backoff)
+                _gen_sleep(backoff)
 
         max_workers = min(max(1, count), 4)
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
@@ -1165,6 +1262,9 @@ class AccountGenerator:
         # silently vanishes. The loop only exits when len(results) == count.
         top_up_round = 0
         while len(results) < count:
+            if _cancelled():
+                _emit(f"[CANCELLED] Guest generation stopped at {len(results)}/{count} (backend shutdown / new session).")
+                break
             top_up_round += 1
             missing = count - len(results)
             _emit(f"[TOP-UP] Squad incomplete ({len(results)}/{count}) - regenerating {missing} account(s) (round {top_up_round})...")
@@ -1180,9 +1280,12 @@ class AccountGenerator:
                         pass
             if len(results) < count:
                 _emit(f"[TOP-UP] Still {len(results)}/{count} - pausing 15s, then trying again until 100% created...")
-                time.sleep(15.0)
+                _gen_sleep(15.0)
 
-        _emit(f"Generated {len(results)}/{count} DZ accounts successfully (100% complete).")
+        if _cancelled():
+            _emit(f"[CANCELLED] Guest generation ended early ({len(results)}/{count}) - backend shutdown or new session started.")
+        else:
+            _emit(f"Generated {len(results)}/{count} DZ accounts successfully (100% complete).")
         return results
 
 
