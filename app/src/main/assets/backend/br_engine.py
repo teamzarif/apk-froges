@@ -205,6 +205,13 @@ TEAM_IDLE_ITERS_TEAM = (67935 ^ 37824) + -104779
 TEAM_MEMBER_START_DELAY = 0.02
 TEAM_FINAL_WAIT = 0.02
 TEAM_READY_DELAY = 0.01
+# Squad lifecycle pacing: after a match ends every bot reconnects while the
+# server may still hold the previous group. Creating a team instantly gets
+# rejected (051802) and roster confirmations stream in with network lag, so
+# the rebuild waits briefly and confirms patiently instead of looping.
+POST_MATCH_REBUILD_SETTLE = 2.0
+SQUAD_CONFIRM_MAX_WAIT = 8.0
+SQUAD_CONFIRM_STAGNANT_WAIT = 3.0
 _accept_friend_request = True
 DEBUG_TEAM_PACKETS = False
 
@@ -4327,6 +4334,17 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                     _cfev.set()
             elif _err_code == (43073 ^ 88226) + -127201 and uid_str == ldr_uid:
                 if ts.get(bytes([(llIllIlII1l11 ^ 210) - 21 & 255 for llIllIlII1l11 in [90, 168, 164, 85, 170, 175, 172, 81, 174]]).decode('utf-8')) or cur_tc:
+                    # 051802 = squad rejected, usually because the previous group
+                    # from the last match is still registered server-side. Clear
+                    # it and give the server a moment before rebuilding, so the
+                    # next create_team is not rejected again.
+                    try:
+                        if writer and (not writer.is_closing()):
+                            writer.write(leave_team(int(_own_id), current_key, current_iv, region=_own_reg))
+                            await writer.drain()
+                    except Exception:
+                        pass
+                    await asyncio.sleep(1.0)
                     await _trigger_squad_restart(ts, bytes([(l1llIllIlIIlI ^ 192) - 8 & 255 for l1llIllIlIIlI in [155, 173, 186, 190, 173, 186, 232, 186, 173, 178, 173, 171, 188, 173, 172, 232, 187, 185, 189, 169, 172, 232, 240, 248, 253, 249, 128, 248, 250, 241, 232, 245, 134, 232, 186, 173, 170, 189, 177, 180, 172, 177, 182, 175, 232, 188, 173, 169, 181]]).decode('utf-8'), rotate_leader=True)
             elif _err_code in ((70402 ^ 78875) + -10007, (94274 ^ 18254) + -79621) and uid_str != ldr_uid:
                 async with ts['members_lock']:
@@ -4716,6 +4734,19 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 n = len(ts['peers'])
                 if ts['leader_uid'] != uid_str or n < TEAM_BOTS:
                     return
+            # Post-match / rebuild settle: right after a match every bot reconnects
+            # while the server may still hold the previous group for a moment.
+            # Sending create_team immediately gets rejected (051802) and forces
+            # yet another full squad rebuild, so wait for the old group to clear.
+            if int(ts.get(bytes([(IIl1111l1II ^ 234) - 16 & 255 for IIl1111l1II in [159, 106, 149, 153, 146]]).decode('utf-8'), 1)) >= 2:
+                print_info(f'[SQUAD] Settling {POST_MATCH_REBUILD_SETTLE:g}s before re-forming team (clearing old group)...')
+                await asyncio.sleep(POST_MATCH_REBUILD_SETTLE)
+                if not _team_active['flag'] or ts.get(bytes([(IIl1111l1II ^ 234) - 16 & 255 for IIl1111l1II in [159, 106, 149, 153, 146]]).decode('utf-8')) != my_epoch:
+                    return
+                async with ts['lock']:
+                    n = len(ts['peers'])
+                    if ts['leader_uid'] != uid_str or n < TEAM_BOTS:
+                        return
             await asyncio.sleep(TEAM_READY_DELAY)
             print_info(f'[SQUAD] Forming team ({n}/{TEAM_BOTS} online) · Leader: {uid_str}')
             own_id_num = None
@@ -4892,10 +4923,34 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             async with ts['members_lock']:
                 conf_cnt = len(ts.get(bytes([(IIII1IlIIII1l ^ 159) - 19 & 255 for IIII1IlIIII1l in [233, 29, 30, 230, 227, 26, 31, 231, 232, 237, 31, 231, 31, 234, 231, 26, 25]]).decode('utf-8'), set()))
             if conf_cnt < TEAM_SIZE and conf_ev is not None:
-                try:
-                    await asyncio.wait_for(conf_ev.wait(), timeout=0.5)
-                except asyncio.TimeoutError:
-                    pass
+                # Patient confirmation window: roster confirmations stream in from
+                # the server with network lag after invites are accepted. A short
+                # 0.5s wait raced ahead of them and caused an endless rebuild loop
+                # (Unconfirmed 1/4 -> 2/4 -> 3/4). Wait for progress and only
+                # rebuild when confirmations fully stall.
+                conf_deadline = time.time() + SQUAD_CONFIRM_MAX_WAIT
+                last_conf_cnt = conf_cnt
+                stagnant_since = None
+                while _team_active['flag'] and int(ts.get(bytes([(IIl1111l1II ^ 234) - 16 & 255 for IIl1111l1II in [159, 106, 149, 153, 146]]).decode('utf-8'), my_epoch)) == my_epoch:
+                    try:
+                        await asyncio.wait_for(conf_ev.wait(), timeout=0.4)
+                    except asyncio.TimeoutError:
+                        pass
+                    async with ts['members_lock']:
+                        conf_set = set(ts.get(bytes([(IlI1IIl1II1ll ^ 207) - 33 & 255 for IlI1IIl1II1ll in [75, 95, 64, 72, 69, 92, 65, 73, 74, 79, 65, 73, 65, 76, 73, 92, 91]]).decode('utf-8'), set()))
+                        conf_cnt = len(conf_set)
+                    if conf_cnt >= TEAM_SIZE:
+                        break
+                    if conf_cnt > last_conf_cnt:
+                        last_conf_cnt = conf_cnt
+                        stagnant_since = None
+                    elif stagnant_since is None:
+                        stagnant_since = time.time()
+                    if stagnant_since is not None and time.time() - stagnant_since >= SQUAD_CONFIRM_STAGNANT_WAIT:
+                        break
+                    if time.time() >= conf_deadline:
+                        break
+                    await asyncio.sleep(0.3)
                 async with ts['members_lock']:
                     conf_set = set(ts.get(bytes([(IlI1IIl1II1ll ^ 207) - 33 & 255 for IlI1IIl1II1ll in [75, 95, 64, 72, 69, 92, 65, 73, 74, 79, 65, 73, 65, 76, 73, 92, 91]]).decode('utf-8'), set()))
                     conf_cnt = len(conf_set)
